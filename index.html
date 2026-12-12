@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>浮游屿 · Pelagia</title>
+<meta name="audio-credit" content="Gentle small waves lapping on shore.wav · Alex_hears_things · Freesound 352356 · CC0 1.0">
+<!-- web-only -->
+<meta name="description" content="潜入一颗玻璃海晶球，跟随鲸鲨、海龟和章鱼游过珊瑚海。转动视角，切换昼夜与天气，听四季的海浪。">
+<meta name="theme-color" content="#174764">
+<meta property="og:type" content="website">
+<meta property="og:title" content="浮游屿 · Pelagia">
+<meta property="og:description" content="17 位毛绒伙伴，一片珊瑚海。点一只动物，跟着它游进海晶球。">
+<meta property="og:image" content="https://kanon77.github.io/Pelagia/assets/screening/preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="一颗海晶球浮在海面上，鲸鲨与海龟游过珊瑚礁。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="modulepreload" href="main.js">
+<script>
+if(!new URLSearchParams(location.search).has('pure') && typeof DecompressionStream!=='undefined'){
+ const link=document.createElement('link');
+ link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';link.href='assets/models.gz';
+ document.head.append(link);
+}
+</script>
+<!-- end-web -->
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<canvas id="ocean" tabindex="0" aria-label="海洋生态球。拖动旋转，滚轮缩放，点击动物跟随，按 T 巡游，按 H 隐藏界面"></canvas>
+<header>
+<div class="brand"><svg viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="23" cy="23" r="20.7"/><path d="M3 19q8-7 19 0t21 0M3 25q8-7 19 0t21 0M6 32q7-6 16 0t18-.5"/><circle cx="29" cy="11.9" r="3.3" stroke="none" fill="currentColor"/></svg><div><h1>浮游屿</h1><b>PELAGIA</b></div><div class="tray" id="compare"><button id="photo" aria-pressed="true" title="使用 Blender 预计算的局部遮光与天空图">烘焙光</button><button id="code" aria-pressed="false" title="关闭预计算遮光，天空改为实时绘制">实时光</button></div></div>
+<nav>
+<div class="tray climate"><button id="time" aria-label="切换时间" aria-expanded="false"></button><i></i><button id="weather" aria-label="切换天气" aria-expanded="false"></button><i></i><button id="season" aria-label="切换季节" aria-expanded="false"></button></div>
+<button class="round" id="hide" title="隐藏界面 (H)"></button>
+<button class="round" id="sound" title="开启环境音" aria-expanded="false" aria-controls="mixer" aria-pressed="false"></button>
+<button class="round" id="full" title="全屏"></button>
+<div class="tray" id="choices" hidden></div>
+<div class="tray" id="mixer" hidden>
+<div class="volumeTitle"><label for="volume">沙滩浅浪 · 音量</label><output id="amount" for="volume">25%</output></div>
+<input id="volume" aria-label="环境音量" type="range" min="0" max="100" value="25" step="1">
+<div class="volumeTitle"><span id="soundMood"></span><button id="resetVolume">恢复默认</button></div>
+</div>
+</nav>
+</header>
+<aside id="info" class="tray" hidden>
+<button id="close" title="退出跟随"></button>
+<div class="overline"><span class="pulse"></span>正在跟随 <span id="number"></span></div>
+<h2 id="who" aria-live="polite"></h2>
+<p id="bio"></p>
+<dl><dt>活动区域</dt><dd id="habitat"></dd><dt>主要食物</dt><dd id="food"></dd></dl>
+<div class="infofoot"><button id="prev" title="上一个伙伴"></button><button id="exit">返回全景</button><button id="next" title="下一个伙伴"></button></div>
+</aside>
+<footer>
+<div class="launch"><button id="tour" aria-label="巡游 38 秒" class="tray" title="播放 38 秒巡游 (T)"><span id="launchIcon"></span>巡游<span class="seconds">38 s</span></button>
+<div class="help"><span id="mouse"></span>拖动旋转 <i></i>滚轮缩放 <i></i>点选跟随</div></div>
+<div class="tray" id="dock"><button id="book" title="收起生物图鉴" aria-expanded="true"></button><i></i><div id="icons"></div></div>
+<div class="controls"><div class="tray"><button id="pause" title="暂停"></button><i></i><button id="reset" title="恢复全景"></button></div><div class="tray"><button id="minus" title="缩小"></button><i></i><button id="plus" title="放大"></button></div></div>
+</footer>
+<div id="restore" class="tray" hidden><button id="hold" title="暂停巡游" hidden></button><button id="reveal" title="显示界面 (H)"></button></div>
+<div id="tip" hidden></div>
+<div id="load" role="status">
+<div class="loader"></div><span>正在唤醒珊瑚海</span>
+<!-- web-only -->
+<noscript>请启用 JavaScript 打开海晶球，或<a href="assets/screening/tour.mp4">直接播放巡游短片</a></noscript>
+<div id="slowStart" hidden><a id="slim" href="?pure">切换到纯代码版</a><a href="showcase.html#films">看巡游短片</a></div>
+<!-- end-web -->
+</div>
+<!-- web-only -->
+<script>
+{
+ const copy=new URL(location.href);
+ const slim=document.getElementById('slim');
+ if(copy.searchParams.has('pure'))slim.hidden=true;
+ copy.searchParams.set('pure','1');
+ slim.href=copy.href;
+ setTimeout(()=>{
+   const status=document.getElementById('slowStart');
+   if(status&&!document.getElementById('load').hidden)status.hidden=false;
+ },4800);
+}
+</script>
+<!-- end-web -->
+<script type="module" src="main.js"></script>
+</body></html>

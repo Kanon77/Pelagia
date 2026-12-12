@@ -1,0 +1,24 @@
+{
+  "name": "pelagia",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "浮游屿 · Pelagia / Three.js and Blender marine globe",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "start": "node tools/server.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/check.mjs && node tools/flow.mjs && node tools/archive-test.mjs",
+    "probe": "node tools/probe.mjs 180",
+    "site": "node tools/start.cjs showcase.html web",
+    "test:site": "node tools/site-test.cjs",
+    "test:sound": "node tools/sea-test.mjs",
+    "test:browser": "node tools/browser-test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "sharp": "0.35.5"
+  }
+}

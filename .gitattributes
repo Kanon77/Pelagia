@@ -8,6 +8,7 @@
 *.woff2 binary
 *.wav binary
 *.mp4 binary
+*.m4a binary
 *.blend binary
 *.pdf binary
 *.zip binary
