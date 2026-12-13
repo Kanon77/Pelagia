@@ -7,7 +7,7 @@
 - 处理输入为该条目的[公开高质量试听 MP3](https://cdn.freesound.org/previews/352/352356_2309965-hq.mp3)。文件 SHA-256 为 `768a4f8b84223ee73fb9435e19e48ee6653413b836393327136b9334258ed006`。
 - 用 `node tools/shoreline.mjs input.mp3 ffmpeg` 转为 48 kHz，原左右声道相关系数超过 0.9999，合并为单声道。使用原时间线 8.00–39.45 秒，末尾 1.8 秒与 6.20–8.00 秒做等功率交叉淡化。音量预留给网页滑杆的调节范围，文件峰值约 0.449。
 - `shore-a.flac` 封装处理后的 16 位 PCM。程序逐字节校验编码前和解码后的 PCM。原始输入经过 MP3 压缩，转存 FLAC 保留了本次剪辑的精度。
-- 两个离线网页内嵌同一个文件。网页端和影片端共用 `acoustics.js`。只播放这一条实录，调节速度、音量和高频距离感。画面里的雪、雨、气泡和生物没有叠加其他声轨。
+- 三个离线网页内嵌同一个文件。网页端和影片端共用 `acoustics.js`。海浪声道播放这一条实录，调节速度、音量和高频距离感。画面里的雪、雨、气泡和生物没有叠加其他声轨。
 - Blender 动画工程的声音条带单独封装 A，取开头 12 秒，固定为初始夏季音量。网页中的实时天气和声音交互由 Web Audio 实现。
 
 ## 视觉内容
@@ -18,11 +18,18 @@ assets/exhibit 内的十张缩略图均来自本项目的 Cycles 画面或 38 �
 
 ## 渲染引擎
 
-`vendor/three.module.js` 是 [Three.js r170](https://github.com/mrdoob/three.js/tree/r170)，保留原头部及 [MIT 许可证](../vendor/LICENSE.txt)。两个离线网页中均内嵌许可证。Blender、FFmpeg 与 Edge 是可选的本机制作或验证工具，播放离线版本无需安装它们。
+`vendor/three.module.js` 是 [Three.js r170](https://github.com/mrdoob/three.js/tree/r170)，保留原头部及 [MIT 许可证](../vendor/LICENSE.txt)。三个离线网页中均内嵌许可证。Blender、FFmpeg 与 Edge 是可选的本机制作或验证工具，播放离线版本无需安装它们。
 
 ## 在线作品页
 
 - assets/plates 中的 35 张设定图分别来自本项目的 Cycles 造型室和 WebGL 实景。网页使用原设定集里的 WebP 文件。
-- assets/screening 中的巡游和毛绒短片由本项目的成片转码。preview.jpg 取自网页巡游。seasons.m4a 使用同一条实录 A，八秒一季。
+- assets/screening 中的巡游和毛绒短片由本项目的成片转码。preview.jpg 取自网页巡游。starlight.jpg 截自网页圣诞模式中海星点亮灯串的一刻。seasons.m4a 使用同一条实录 A，八秒一季。
 - assets/scan.png 是对应 [交互版首页](https://kanon77.github.io/Pelagia/) 的静态二维码。站点没有第三方统计脚本或远程字体依赖。
 - references/catalog.json 保存商品名、编号和公开链接。互动场景不会加载这个文件或请求商品图。
+
+## 雪港圣诞夜
+
+- `noel/harbour.webp` 与 `noel/portrait.webp` 用 OpenAI 图像生成工具从本项目的圣诞概念图制作。画面保留远岸村落、湖面和松枝。球体、透射、水波、天气、海底、绒毛动物和节日装饰由页面实时渲染。
+- `noel/deer.webp` 和 `noel/sleigh.webp` 分别是 `tools/noel/models.js` 中原创模型的 64 帧透明动作图集。页面根据模拟时间逐只绘制驯鹿和雪橇，计算路径、缰绳和金色尾迹。
+- 金铃的短音由 Web Audio 在操作时合成。内置选曲与导入的单曲用浏览器音频元素播放网易云提供的在线音源。只有选曲后才发起请求。整张歌单使用平台的外链播放器或歌单页。打包文件里保存曲名、艺人和数字标识，没有歌曲音频。可播放的版本、时长和区域以服务商为准。
+- 曲目入口为 Frank Sinatra 的 [Jingle Bells](https://music.163.com/song?id=572440536)、Wham! 的 [Last Christmas](https://music.163.com/song?id=36731197) 和 Mariah Carey 的 [All I Want for Christmas Is You](https://music.163.com/song?id=2652594677)。

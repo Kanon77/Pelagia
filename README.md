@@ -2,7 +2,9 @@
 
 **[进入海晶球 · Live Demo](https://kanon77.github.io/Pelagia/)**　·　[看 38 秒巡游](https://kanon77.github.io/Pelagia/?tour=1)　·　[作品页与短片](https://kanon77.github.io/Pelagia/showcase.html)　·　[动物设定集](https://kanon77.github.io/Pelagia/atlas.html)　·　[纯代码视觉版](https://kanon77.github.io/Pelagia/?pure=1)
 
-[![浮游屿实景。玻璃球浮在海面，鲸鲨、海龟和章鱼生活在一片珊瑚海里。点图进入互动版。](assets/screening/preview.jpg)](https://kanon77.github.io/Pelagia/)
+[![雪港圣诞夜。雪橇飞过月亮，戴红帽的洄星游过树旁。点图进入圣诞海晶球。](assets/screening/starlight.jpg)](https://kanon77.github.io/Pelagia/?theme=christmas)
+
+**[雪港圣诞夜](https://kanon77.github.io/Pelagia/?theme=christmas)**　轻点树顶的海星，看暖光沿着灯串一路绕到海底。　[回到四季海景](https://kanon77.github.io/Pelagia/?theme=classic)
 
 一颗玻璃球里住着 17 只毛绒海洋动物。跟着鲸鲨穿过水面下的光斑，看小丑鱼钻回海葵，或者等一等，看看桃桃会怎样卷起腕足。
 
@@ -17,6 +19,7 @@
 - **转动与缩放**　拖动旋转，滚轮或双指缩放。点水面会泛起波纹。
 - **跟随**　点一只动物，或按数字 1 至 7。同种有多只时，再点图鉴即可切换。按 Esc 回到全景。
 - **时间与声音**　右上角可调时间、天气和季节。声音默认关闭，点扬声器以 25% 音量开启。长按或悬停可调整音量。
+- **雪港圣诞夜**　点「圣诞」切换主题。按 L 也能点亮树灯。敲蝴蝶结上的金铃或按 B 召唤雪橇。点「歌单」或按 M 选曲，选定后才连接网易云音乐。歌曲和海浪各有音量滑杆与静音开关。佩戴圣诞帽的鲸鲨和捧着贝壳的桃桃都可以点选跟随。
 - **巡游**　按 T 播放 38 秒巡游，按 H 隐藏界面。
 
 ### 把喜欢的场景发给朋友
@@ -50,7 +53,7 @@ node tools/build.mjs
 npm test
 ```
 
-第一条命令生成可离线打开的 `Pelagia.html` 和 `Pelagia-Pure.html`。第二条命令检查游动、植被和几何数据。在线作品页、设定图和两段轻量视频随仓库提供。原始大体积渲染文件、Blender 工作文件和第三方商品照片另存。
+第一条命令生成可离线打开的 `Pelagia.html`、`Pelagia-Pure.html` 和 `Pelagia-Christmas.html`。第三个文件全年都以雪港夜景开场。第二条命令检查游动、植被、几何数据、圣诞树避碰和网易云链接解析。在线作品页、设定图和两段轻量视频随仓库提供。原始大体积渲染文件、Blender 工作文件和第三方商品照片另存。
 
 [操作手册](GUIDE.md)　·　[制作、测试与发布](BUILD.md)　·　[实测记录](QA.md)　·　[素材来源](assets/SOURCES.md)
 

@@ -4,7 +4,7 @@ import {createAnimal} from './animals.js';
 import {fitBody,followSkin,resolveContacts,avoidParts,steerBranch} from './contacts.js';
 import {createOcto} from './octo.js';
 export const species={
- shark:['洄星','鲸鲨','缓游','背上的浅斑排成几道弯弯的星河。它摆动尾鳍缓慢巡游，转弯时两侧的胸鳍会一高一低。鲸鲨靠过滤海水中的小生物进食。','近海与外海表层','浮游生物、小鱼'],
+ shark:['洄星','鲸鲨','缓游','深蓝色的背和乳白色的肚皮沿着一道弧形缝线相接。它摆动尾鳍缓慢巡游，转弯时两侧的胸鳍会一高一低。鲸鲨靠过滤海水中的小生物进食。','近海与外海表层','浮游生物、小鱼'],
  turtle:['青团','绿海龟','划水','前鳍肢像一对长桨，划动几次就能滑行一段距离。留意它靠近水面时的姿势，海龟用肺呼吸，需要浮上来换气。','近岸浅海','海草、藻类'],
  ray:['风筝','蝠鲼','滑翔','宽阔的胸鳍从身体两侧展开，波浪一样的动作从鳍根传到翼尖。它迎着水流张口，把细小的浮游生物滤出来。','开阔水域','浮游生物'],
  clown:['蜜柑','小丑鱼','巡视','常在海葵附近来回穿梭，游出一小段又折返。其他鱼游近时，它会退回熟悉的礁石间。','海葵附近','小型甲壳类、藻类'],
@@ -58,7 +58,7 @@ function fabric(m){
    `);
  };
 }
-export function school(scene,reef){
+export function school(scene,reef,christmas=false){
  const animals=[];
  function add(kind,size,x,y,z,heading,speed,home=0){
   const seed=animals.length+1, model=kind==='octo'?createOcto(seed):createAnimal(kind,seed);
@@ -73,7 +73,7 @@ export function school(scene,reef){
  }
  add('shark',2.97,-1.27,.74,1.04,.07,.52);
  add('turtle',1.57,2.1,.09,1.87,2.71,.39);
- add('ray',1.93,-.33,-.52,.38,-2.61,.48);
+ add('ray',1.93,christmas?-.56:-.33,-.52,christmas?.561:.38,-2.61,.48);
  add('jelly',1.12,-3.02,-.31,1.55,0,.12);
  add('jelly',.76,3.04,.91,-.77,0,.13);
  add('jelly',.64,-2.68,.22,.05,0,.12);
@@ -89,8 +89,18 @@ export function school(scene,reef){
  add('tang',.41,-3.45,.32,-1.07,.08,.51,1);
  add('octo',1.15,-.105,-2.524,1.883,1.29,.144);
  const tmp=V(),ahead=V(),desired=V();
- const obs=reef.obstacles.map(b=>({pos:V(b.x,b.y,b.z),r:b.r}));
+ const scenery=reef.obstacles.map(b=>({pos:V(b.x,b.y,b.z),r:b.r}));
+ const seasonal=[], obstacles=scenery.slice();
+ // An overlapping chain follows the taper of the branches.
+ for(let k=0;k<8;k++){
+   const y=-2.34+k*.66;
+   const s={pos:V(1.24-.074*sin(y*1.52),y,-1.24+.076*cos(y*2.2)),r:0,full:.404+.266*(3.43-y)};
+   seasonal.push(s);obstacles.push(s)
+ }
  function step(dt,t,world){
+  const dressed=world.noel||0;
+  const obs=dressed>.025?obstacles:scenery;
+  for(const s of seasonal)s.r=dressed*s.full;
   for(const a of animals){
    const {pos:p,base:b,size,seed,kind,r,vel}=a;
    a.start.copy(p);
@@ -123,6 +133,27 @@ export function school(scene,reef){
     case 'octo':
      y=reef.bed(p.x,p.z)+size*.322+.023*sin(.7*t)+.183*Math.pow(.5+.5*cos(.61*t),4.);desired.set(-.167+.164*sin(.461*t)-p.x,.0,1.931+.302*cos(.31*t)-p.z);turn=1.32;break;
    }
+   // The long whale shark uses the open diagonal lane in front of the tree.
+   // An elliptic flow field leaves it free to react to wakes and other animals.
+   if(dressed>.01&&kind==='shark'){
+     const c=Math.SQRT1_2,dx=(p.x+p.z)*c-.78,dz=(p.z-p.x)*c-1.51;
+     const major=1.76,minor=1.02,u=dx/major,v=dz/minor;
+     const radial=clamp((1.-hypot(u,v))*1.95,-1.86,1.);
+     const launch=1-THREE.MathUtils.smoothstep(hypot(u,v),.23,.94);
+     const ax=(v+radial*u)*major+launch*2.85,az=(-u+radial*v)*minor+launch*.91;
+     desired.lerp(tmp.set((ax-az)*c,0,(ax+az)*c).normalize(),dressed);
+     turn+=dressed*.26;
+   }
+   // Follow the taper in opposite directions instead of accumulating
+   // eight opposing forces from the overlapping collision spheres.
+   if(dressed>.01&&(kind==='turtle'||kind==='ray')){
+     const x=p.x-1.24,z=p.z+1.24;
+     const d=hypot(x,z);
+     const push=clamp((2.68-d)*1.57,0,1);
+     const outward=clamp((2.01-d)*1.6,-.49,.65);
+     const side=kind==='turtle'?1:-1;
+     desired.lerp(tmp.set(-z*side+x*outward,0,x*side+z*outward).normalize(),push*dressed);
+   }
    if(a.alert>.002){
      const stress=a.alert*(kind==='jelly'?.41:kind==='shark'?.36:1);
      desired.addScaledVector(tmp.subVectors(p,a.source).normalize(),2.42*stress);
@@ -140,6 +171,7 @@ export function school(scene,reef){
    const maxR=4.83-size*.48,dist=ahead.length();
    if(dist>maxR-.48)desired.addScaledVector(ahead,-(dist-maxR+.48)*2.1/dist);
    for(const rock of obs){
+    if(rock.full&&(kind==='shark'||kind==='turtle'||kind==='ray'))continue;
     const d=tmp.subVectors(ahead,rock.pos).length(),safe=rock.r+r+.39;
     if(d<safe)desired.addScaledVector(tmp,(safe-d)*3.2/max(.001,d));
    }
@@ -178,10 +210,11 @@ export function school(scene,reef){
    }else pivot.rotation.set(kind==='jelly'?.105*sin(t*.77+a.seed):turn*.131,-heading,kind==='jelly'?.09*cos(t*.67+a.seed):pitch,'YZX');
    if(kind!=='octo')a.model.animate(a.beat,clamp(vel.length()/a.speed+.15*Math.abs(turn),.5,1.65),turn);
    followSkin(a,dt);
+   if(dressed&&kind==='shark')a.top=max(a.top,a.size*(.3+dressed*.028));
   }
   resolveContacts(animals,obs,reef.bed,dt);
   const octo=animals.at(-1);
-  octo.model.animate(octo.beat,1,octo.turn,reef.bed);
+  octo.model.animate(octo.beat,1,octo.turn,reef.bed,dressed*(.68+.32*(octo.presentation||0)));
  }
- return {animals,step};
+ return {animals,step,seasonal};
 }

@@ -9,7 +9,7 @@ node tools/build.mjs
 node tools/server.mjs
 ```
 
-构建会在当前项目中更新 Pelagia.html 与 Pelagia-Pure.html。开发服务器绑定本机回环地址，打开 <http://127.0.0.1:4197/> 看源码版。刷新页面即可加载改动。按 Ctrl + C 停止。可在另一个窗口运行后续测试。
+构建会在当前项目中更新 Pelagia.html、Pelagia-Pure.html 和 Pelagia-Christmas.html。开发服务器绑定本机回环地址，打开 <http://127.0.0.1:4197/> 看源码版。刷新页面即可加载改动。按 Ctrl + C 停止。可在另一个窗口运行后续测试。
 
 - 追加 `?inspect` 开启只读观察所需的开发数据，同时提供镜头控制函数。控制台可查看 `inspectSea.mix`、`inspectSea.camera`、`inspectSea.perf`。
 - `?tour` 进入 38 秒巡游，`?clean` 隐藏操作界面，`#octo` 直接跟随桃桃。其余动物的链接见 README。
@@ -23,11 +23,13 @@ node tools/server.mjs
 | 网址后缀 | 效果 |
 | --- | --- |
 | `?pure=1` | 使用纯代码生成的视觉资源，不下载 models.gz 和天空图 |
+| `?theme=christmas` | 全年开启圣诞装饰，默认夜晚、初雪 |
+| `?theme=classic` | 全年从四季海景开场 |
 | `?tour=1` | 自动开始 38 秒巡游 |
 | `?time=dusk#octo` | 黄昏时跟随章鱼 |
 | `?weather=snow&season=winter#shark` | 初冬、初雪、跟随鲸鲨 |
 
-跟随动物、选择时间、天气或季节后，地址栏会同步更新。分享链接不会带上音量和静音状态。动物位置、个体编号和手动旋转角度也不会固定。分享按钮里的二维码指向交互版首页。
+跟随动物、选择时间、天气或季节后，地址栏会同步更新。分享链接包含主题，不包含网易云歌单、音量和静音状态。动物位置、个体编号和手动旋转角度也不会固定。分享按钮里的二维码指向交互版首页。
 
 ### 预览 GitHub 项目子路径
 
@@ -44,7 +46,7 @@ node tools/site-test.cjs reports/live live
 
 ### 修改内容
 
-- 修改交互体验时，编辑根目录的 HTML、CSS 或 JS。发布前执行 `npm test`。两份离线 HTML 可随时重新生成。
+- 修改交互体验时，编辑根目录的 HTML、CSS 或 JS。发布前执行 `npm test`。三份离线 HTML 可随时重新生成。
 - 修改作品页时，编辑 `tools/start.html`、`tools/start.cjs` 和 `tools/pages.cjs`，执行 `node tools/start.cjs showcase.html web`，把生成的 `showcase.html` 和源码一起提交。
 - 重新制作设定集后，执行 `node tools/pages.cjs`，把本地 `Pelagia-Atlas.html` 中的 35 张 WebP 图分离到 `assets/plates/`，同时更新 `atlas.html`。网页无需下载整本设定集才显示第一张图。
 - 网页视频来自本机的两支 1080p 成片。执行 `node tools/web-media.mjs ffmpeg blender/renders/web-export` 可在新目录生成两支 1600 × 900 的在线播放版、四季试听与分享预览图。检查后再更新 `assets/screening/` 下的同名文件。影片和四季试听都在点击播放时加载。
@@ -59,6 +61,9 @@ node tools/site-test.cjs reports/live live
 | animals.js、octo.js、fur.js | 程序化版型、拼缝、绣线、腕足、小吸盘、渐进生成的短绒 |
 | life.js、contacts.js、reef.js | 自主游动、碰撞体、约束、地形、礁石、珊瑚、海草与水流响应 |
 | ocean.js、optics.js、shore.js、sky.js、sun.js、weather.js | 多阶段 WebGL 渲染、水面反射、玻璃、折射、日照、焦散、散景和天气 |
+| holiday.js、garland.js、snow-geometry.js、ribbon.js | 鹿角珊瑚圣诞树、海星点灯、金铃、丝带、针织帽与贝壳 |
+| sleigh.js、tools/noel | 雪港远景、两队雪橇的三维建模、动作图集和绘制 |
+| radio.js | 网易云单曲播放、独立音量、歌单链接解析和外链播放器 |
 | director.js、acoustics.js | 巡游时间线、镜头缓动、随景季节和声音 A |
 | cache.js、assets/models.gz | 预制基础网格和遮光数据。不可用时可回退至生成器 |
 | blender/habitat.py、rigs.py、grooming.py | 建场、骨架动作、形态键、逐根短绒和贴附抽查 |
@@ -72,11 +77,12 @@ node tools/site-test.cjs reports/live live
 node tools/check.mjs
 node tools/flow.mjs
 node tools/archive-test.mjs
+node tools/holiday-test.mjs
 node tools/probe.mjs 1860 probe-60.json 60
 node tools/probe.mjs 1220 probe-90.json 90
 ```
 
-前三项也可用 `npm test` 运行。几何一致性检查发现缓存过旧时，按下一节重建遮光。长时压力测试用固定步长推进数千秒模拟时间并定期采样变形网格，输出每个物种的最大穿透和速度。
+前四项也可用 `npm test` 运行。几何一致性检查发现缓存过旧时，按下一节重建遮光。长时压力测试用固定步长推进数千秒模拟时间并定期采样变形网格，输出每个物种的最大穿透和速度。
 
 浏览器脚本需要 Playwright 和 Edge。重制设定集缩略图需 sharp。可用 `npm install` 安装 package.json 中的制作依赖。自动测试只启动独立的无头浏览器。
 
@@ -119,7 +125,7 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 6 -
 完成单帧缓存导出后运行。四个摄影角度和水下实景分别来自 Cycles 与实时网页。
 
 ```powershell
-blender --background --factory-startup --disable-autoexec --python-exit-code 6 --python blender/habitat.py -- --mode plates --cache blender/cache --look all --samples 48 --width 2200 --height 1624 --name Atlas --save blender/Pelagia-Atelier.blend
+blender --background --factory-startup --disable-autoexec --python-exit-code 6 --python blender/habitat.py -- --mode plates --cache blender/cache --look all --coat 1.11 --samples 48 --width 2200 --height 1624 --name Atlas --save blender/Pelagia-Atelier.blend
 node tools/stills.cjs blender/renders/env tools/atlas-poses.json 1560 1120 Pelagia.html 60 false
 node tools/atlas.cjs blender/renders blender/renders/env
 node tools/book-test.cjs blender/renders/book Pelagia-Atlas.html Pelagia-Atlas.pdf
@@ -147,8 +153,35 @@ node tools/qc.mjs Pelagia-Cycles.mp4 ffmpeg
 
 ## 作品总入口
 
-`node tools/start.cjs` 会用 assets/exhibit 中的本项目实景缩略图生成 Pelagia-Start.html。它使用相对链接，完整目录下才能访问全部配套成品。两个独立交互网页不依赖入口页。原生工程位于 blender，商品图库单独位于 references，其余成品与总入口同级。用 `node tools/start-test.cjs reports/entry Pelagia-Start.html` 检查完整目录下的链接、两段视频、四季试听、七个跟随入口和十种布局。图库中的商品图与造型研究另存，源码包不包含这些第三方图片。
+`node tools/start.cjs` 会用 assets/exhibit 中的本项目实景缩略图生成 Pelagia-Start.html。它使用相对链接，完整目录下才能访问全部配套成品。三个独立交互网页不依赖入口页。原生工程位于 blender，商品图库单独位于 references，其余成品与总入口同级。用 `node tools/start-test.cjs reports/entry Pelagia-Start.html` 检查完整目录下的链接、两段视频、四季试听、七个跟随入口和十种布局。图库中的商品图与造型研究另存，源码包不包含这些第三方图片。
 
 ## 打包源码
 
 在项目目录运行 `python tools/package-source.py`。需要 Python 3.9 或更高版本，无需安装额外模块。脚本会生成或更新 Pelagia-Source.zip。包内 SHA256SUMS 记录每个源文件的校验和。已渲染的文件、第三方商品照片、Blender 缓存和原生工程均另存，只将商品来源索引打进源码包。
+
+## 雪港圣诞夜的制作
+
+`assets/noel` 中的两张雪港背景分别用于横屏与竖屏。雪橇、驯鹿及金铃的制作与音乐使用方式见[素材来源](assets/SOURCES.md)。`tools/holiday-browser.cjs` 在隔离环境里测试海星点按、拖动、旋转后拾取、暂停时的倒影、单曲播放和音量。测试拦截外链，用 12 秒的静音 WAV 验证真实媒体元素、暂停与定位，不需要账号或网络。实际播放需在页面里手动选曲试听。
+
+下面的命令依次检查交互、从三维模型重建动作图集，以及用固定时步录制 24 秒的无界面画面。制作图集需要 Playwright、Edge 和 Sharp。录制使用 FFmpeg，不包含音乐，输出前缀需要是新文件名。
+
+```powershell
+node tools/holiday-browser.cjs reports/christmas
+node tools/noel/stage.cjs deer atlas 64
+node tools/noel/stage.cjs sleigh atlas 64
+node tools/build.mjs
+node tools/film.cjs reports/christmas/noel ffmpeg 60 24 1920 1080 Pelagia-Christmas.html tools/noel/voyage.json 17
+```
+
+### 海星点灯
+
+`garland.js` 让每颗灯珠和对应的光晕读取同一段灯串动画。海星和灯珠使用原有的网格，星光与光晕合在一次绘制中。点灯单独计时，暂停鱼群也能点亮树灯。低负载模式会在灯效结束时刷新最后一次倒影。
+
+重现 12.5 秒的双视角演示时，先运行 `node tools/build.mjs`。在项目根目录执行以下命令。录像调用与轻点海星相同的 `lightStar` 函数，第一轮在 1.2 秒开始，第二轮在 7.2 秒开始。
+
+```powershell
+New-Item -ItemType Directory -Force -Path reports/christmas | Out-Null
+node tools/film.cjs reports/christmas/star ffmpeg 60 12.5 1920 1080 Pelagia-Christmas.html tools/noel/starlight.json 17
+node tools/mix.mjs reports/christmas/star.json reports/christmas/star.wav 0.22
+ffmpeg -n -i reports/christmas/star.mp4 -i reports/christmas/star.wav -c:v copy -af "pan=stereo|c0=c0|c1=c0" -c:a aac -b:a 192k -movflags +faststart reports/christmas/Pelagia-Starlight.mp4
+```

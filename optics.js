@@ -113,6 +113,81 @@ vec4 softShore(vec2 uv){
  }
  return col;
 }
+// A separate, sky-only projection for the distant harbour. The outside
+// water keeps the lens' physical contact and mirror passes in all themes.
+uniform sampler2D port, fleet;
+uniform float portLoaded, verticalPort, inFlight, signal;
+vec3 harbourLight(vec2 uv, vec2 n, float warp){
+ float portrait=1.-smoothstep(.52,1.28,aspect);
+ float vertical=clamp(1.77683/aspect,.83,3.);
+ float span=mix(1.,.75,portrait);
+ float slope=1.+(vertical-1.)*span;
+ float height=.537+portrait*.073;
+ vec2 coast=vec2(uv.x,(uv.y-height)*slope+.57);
+ float side=sign(uv.x-.5);
+ float scaled=(.5-abs(uv.x-.5))*span;
+ coast.x=mix(uv.x,.5+side*(.5-scaled),smoothstep(.012,.199,abs(uv.x-.5)));
+ coast.x+=cameraBasis[2].x*.028;
+ float extra=.038*(1.-portrait)*smoothstep(.56,.91,coast.y);
+ coast.y+=extra;
+ float skyLine=coast.y;
+ if(coast.y<.55)coast.y=mix(coast.y,uv.y*.55/(height-.02),smoothstep(0.,.18,.55-coast.y));
+ float turnDown=1.-smoothstep(.902,1.038,coast.y);
+ if(verticalPort>.5){
+   // Preserve the full vertical shoreline. Frame the moon as a true circle.
+   float dy=uv.y-.784;
+   coast=uv;
+   coast.y+=dy*(.4734/aspect-1.)*(1.-smoothstep(.038,.218,abs(dy)));
+   coast.x+=cameraBasis[2].x*.011;
+   skyLine=coast.y;
+   turnDown=1.;
+ }
+ vec3 photo=textureLod(port,clamp(coast,.001,.999),.15).rgb;
+ float shade=dot(photo,vec3(.21,.71,.08));
+ float lightSource=smoothstep(.225,.96,photo.r)*(.83+.17*sin(clockTime*1.4+coast.x*270.));
+ vec3 upperSky=vec3(.011,.073,.132)+.018*(field(uv*.25+.012,1.)-.5);
+ photo=mix(upperSky,photo,turnDown);
+ float edge=1.-smoothstep(.47,.564,coast.y);
+ float spruce=smoothstep(.23,.46,abs(coast.x-.5))*(1.-smoothstep(.058,.335,coast.y));
+ float mirrorGlow=smoothstep(.12,.8,photo.r);
+ float oceanic=edge*(1.-spruce);
+ // The small points of reflected lamplight are independently reprojected
+ // onto each ripple. Stable details of the distant village stay in place.
+ float glint=field(coast*vec2(.38,1.9)+clockTime*vec2(.001,-.007)+n*.019,.61);
+ float strip=textureLod(port,vec2(coast.x+.01*n.x,clamp(.622+.048*n.y,.57,.67)),2.).r;
+ float lux=glint+warp*.42;
+ photo*=1.+oceanic*(.31*(glint-.51)+.81*n.y+(.47*n.x+.13)*mirrorGlow);
+ photo+=oceanic*vec3(1.,.61,.169)*(.6*strip+.47*mirrorGlow)*smoothstep(.47,.89,lux);
+ photo+=oceanic*vec3(.063,.14,.19)*(.212+n.y*.95+warp*.063);
+ photo+=vec3(.98,.476,.18)*lightSource*lightSource*.18;
+ float dawn=sat(1.-dark);
+ vec3 tint=mix(vec3(.58,.803,.943),vec3(.98,.517,.283),dusk);
+ tint=mix(tint,vec3(.674,.89,.947),morning);
+ float skyMask=smoothstep(.53,.794,skyLine);
+ vec3 day=mix(tint*.091+photo*vec3(.715,.984,1.01)+.231*vec3(.714,.88,1.),tint*(1.03-.33*smoothstep(.61,1.1,skyLine))+.2*photo,skyMask);
+ day+=tint*.18*smoothstep(.1,.58,shade);
+ day=mix(day,photo*vec3(.94,.73,.71)+vec3(.073,.082,.11),.37*lightSource);
+ day=mix(day,.47*photo+vec3(.13,.132,.21)+vec3(.583,.197,.069)*exp(-sq((skyLine-.641)/.26)),dusk*.93);
+ photo*=.896-.132*lightSource+.104*skyMask;
+ photo=mix(photo,day,dawn*.93);
+ photo=mix(photo,vec3(.34,.45,.58)*(1.-dark*.69)+photo*.41,.39*rain+.21*cloud*(1.-snow));
+ if(inFlight>.5){
+   float mobile=1.-smoothstep(.68,1.5,aspect);
+
+   float skyTop=(height+(.895-.57-.038*(1.-portrait))/slope);
+   float row=(skyTop-uv.y)*vertical+.107;
+   float width=mix(1.,.663,mobile);
+   if(verticalPort>.5){skyTop=.784;row=(skyTop-uv.y)*vertical+.107;}
+   row=(row-.107)*width*(1.777/aspect)/vertical+.107;
+   if(row>=0.&&row<.3445){
+      vec2 tex=vec2(.5+(uv.x-.5)*width,1.-row/.3445);
+      vec4 ride=texture2D(fleet,tex);
+      vec3 light=ride.rgb+.026*photo;
+      photo=mix(photo,light,ride.a*(.91-.23*cloud*(1.-snow)));
+   }
+ }
+ return photo;
+}
 vec3 lagoon(vec2 uv,vec2 basin,float contact,out float chop){
  // An inclined optical plane fills the image, including the water behind the globe.
  vec2 d=(uv-.5)*vec2(aspect,1.);
@@ -199,6 +274,10 @@ vec3 lagoon(vec2 uv,vec2 basin,float contact,out float chop){
  c+=sunTone()*smoothstep(.31,.597,abs(n.y+.42*n.x))*(.096+.53*shine)*(1.-cloud*.77);
  float lensLight=exp(-sq((d.x-sunX)/.51)-sq((d.y-.47)/.49));
  c+=lensLight*sunTone()*.073*(1.-cloud*.81);
+ if(noel>.001&&portLoaded>.5){
+   vec3 town=harbourLight(uv,n,warp);
+   c=mix(c,town,noel*(1.-smoothstep(.18,.977,macro)));
+ }
  float contactShadow=1.-smoothstep(-.6,.81,wet);
  float shade=.59*exp(-sq((d.x+.164-.27*dusk)/.365)-sq((d.y-contact+.021+.014*n.y)/.128));
  float pool=exp(-sq(wet/.45))*.235;
@@ -231,6 +310,7 @@ vec4 resolve(vec2 uv,float d){
  vec4 col=texture2D(current,uv);
  float amount=clamp(abs(d-focalDepth)/max(.3,d),0.,2.);
  float blur=mix(max(0.,amount-.066)*4.25,max(0.,amount-.077)*9.5,macro);
+ blur*=1.-.57*noel*(1.-macro);
  blur=min(7.45,blur)*(viewport.y/950.)*iris;
  float contactShade=0.;
  float sampleWeight=1.;
@@ -293,11 +373,27 @@ vec3 crystal(vec3 c,vec3 hit,vec3 v,float eta,float fres,float windowCover){
  float sunlightEnergy=(1.-cloud*.65)*(1.-dark*.58);
  float smallSpec=(.64*sun+.087*halo+.117*high+.085*far+.21*window+.196*stamp)*sunlightEnergy;
  float structure=1.-smoothstep(.095,.182,eta);
- c=mix(c,env,.021+.24*fres*fres+.34*edgeLight);
+ c=mix(c,env,(.021+.24*fres*fres+.34*edgeLight)*(1.-.58*noel));
  c*=1.-structure*(.317+.153*under+.183*max(0.,-q.x));
  c+=vec3(.006,.115,.174)*under*edgeLight;
  c=mix(c,white,min(.89,(.61+.26*high)*edging+.24*edgeLight+.16*arc*smoothstep(.68,.88,fres))*(1.-.52*dark));
  c+=white*smallSpec;
+ if(noel>.001){
+   // Hard highlights belong to the cut rim, not the front window.
+   vec3 pane=n*cameraBasis;
+   float angle=atan(pane.y,pane.x);
+   float blue=pow(max(0.,cos(angle-1.36)),11.)+.731*pow(max(0.,cos(angle-2.68)),19.);
+   float copper=pow(max(0.,cos(angle-.42)),7.)+.6*pow(max(0.,cos(angle+2.26)),16.);
+   float lens=exp(-abs(eta-.102)*62.)+.115*exp(-abs(eta-.213)*62.);
+   vec3 envRim=vec3(.4,.827,1.)*blue+vec3(.99,.576,.17)*copper;
+   c+=noel*envRim*(.88*lens+.34*edging+.067*pow(fres,4.));
+   float spec=pow(max(0.,dot(q,normalize(vec3(.837,.446,-.47)))),126.);
+   c+=noel*vec3(1.,.798,.443)*(.386*spec+.069*arc)*fres;
+   float crystalArc=(.39*window+.119*far+.137*stamp+.031*high)*(.69+.41*dark);
+   vec3 aurora=vec3(.116,.409,.588)*(.47+.59*max(q.y,0.));
+   c+=noel*(white*crystalArc+aurora*(.13*high+.29*edging+.211*edgeLight)
+     +vec3(1.,.557,.196)*(.116*arc+.07*pow(max(q.x,0.),8.))*pow(fres,2.));
+ }
  c+=white*(.1+.34*max(.0,q.x*.62+q.y))*(.648*structure+.32*pow(fres,4.))*(1.-.51*dark);
  float seam=abs(eta-.202);
  c*=1.-.218*exp(-seam*69.);
@@ -313,7 +409,7 @@ vec3 crystal(vec3 c,vec3 hit,vec3 v,float eta,float fres,float windowCover){
    float chilly=.92*fringe+.41*line+.2*smoothstep(.55,.88,n.y);
    float cover=chilly*(.24+.31*patches+.37*fine+.26*needle);
    float frost=.69*smoothstep(.34,.95,cover+.243*(flake-.49));
-   c=mix(c,vec3(.906,.957,.986)*(.934+.09*needle)*(1.-dark*.43),snow*frost);
+   c=mix(c,vec3(.906,.957,.986)*(.934+.09*needle)*(1.-dark*.43),snow*frost*(1.-.96*noel));
  }
  if(rain>.01){
    vec2 filmCoord=vec2(atan(n.x,n.z)*1.7,n.y)*vec2(.75,.143);
@@ -321,7 +417,7 @@ vec3 crystal(vec3 c,vec3 hit,vec3 v,float eta,float fres,float windowCover){
    float coat=field(.21*filmCoord+vec2(.0,.009*clockTime),.4);
    c+=vec3(.146,.188,.196)*rain*(.4+fres)*smoothstep(.62,.824,track)*coat;
  }
- c=c*(1.-.208*boundary)+white*line*(.29+.17*eta)*(1.-dark*.49);
+ c=c*(1.-.208*boundary)+white*line*(.29+.17*eta)*(1.-dark*.49+noel*.43);
  return c;
 }
 void main(){
@@ -338,7 +434,11 @@ void main(){
  else edge*=mix(1.,smoothstep(.003,.29,eta),smoothstep(.32,.91,macro));
  float fres=1.-min(1.,eta);
  float damp=clamp(air*edge,0.,1.);
- float bend=(.009+.076*fres*fres+.263*pow(fres,6.))*damp;
+ // Keep the image radius monotonic on the clear pane. An excessive
+ // shoulder would fold the star and other bright points back onto the rim.
+ float edgeRadius=max(0.,1.-eta*eta);
+ float clearBend=.006+.014*sq(edgeRadius)+.045*pow(edgeRadius,8.);
+ float bend=mix(.009+.076*fres*fres+.263*pow(fres,6.),clearBend,noel)*damp;
  vec2 opticalCenter=.5-.5*framing;
  vec2 screenUV=mix(uv,opticalCenter,bend);
  float z=depthAt(screenUV);
@@ -375,7 +475,7 @@ void main(){
    vec4 sampleColor=resolve(screenUV,z);
    float opacity=sampleColor.a;
    vec3 c=printColor(sampleColor.rgb/max(opacity,.12));
-   c=mix(exterior,c,opacity);
+   c=mix(exterior,c,clamp(opacity,0.,1.));
    c=mix(c,glassWater.rgb,glassWater.a);
    if(beads>0.)c=mix(c,vec3(.88,.955,1.),beads*(.076+1.36*max(0.,dot(tilt,vec2(.63,.69)))));
    if(air>.01&&first>0.){
@@ -384,16 +484,22 @@ void main(){
      float meniscus=abs(hit.y-level-chop);
      c+=vec3(.412,.603,.624)*(exp(-meniscus*53.)+.132*exp(-meniscus*7.))*air;
    }
+   if(noel>.001){
+     float lum=dot(c,vec3(.225,.713,.062));
+     vec3 vivid=mix(vec3(lum),c,1.081);
+     vivid=1.106*vivid-.039;
+     c=mix(c,vivid,noel*(1.-.38*macro));
+   }
    col=mix(exterior,c,edge);
  }
- if(air>.004&&uv.y<.63&&(min(uv.x,1.-uv.x)*aspect<.58)){
-    vec4 veg=softShore(uv);
+ if(noel*portLoaded<.998&&air>.004&&uv.y<.63&&(min(uv.x,1.-uv.x)*aspect<.58)){
+    vec4 veg=softShore(uv)*(1.-noel*portLoaded);
     col=col*(1.-veg.a*air)+veg.rgb*air;
  }
  col=weatherLayer(col,uv,max(air,1.-macro),edge,fres);
  float vignette=smoothstep(.15,1.194,length((uv-.5)*vec2(min(aspect,1.67),1.)));
- col*=1.-.245*vignette;
- col=mix(col,vec3(dot(col,vec3(.27,.64,.09))),.035+cloud*.049);
+ col*=1.-(.245-.16*noel)*vignette;
+ col=mix(col,vec3(dot(col,vec3(.27,.64,.09))),(.035+cloud*.049)*(1.-.809*noel));
  col+=.009*(textureLod(wind,gl_FragCoord.xy/384.,0.).a-.5);
  gl_FragColor=vec4(col,1.);
 }`;
@@ -409,6 +515,7 @@ export function makeOptics(scene,renderer,u,common,waveCode){
  const other=new THREE.PerspectiveCamera(),pass=new THREE.Scene(),camera=new THREE.Camera();
  const vec=new THREE.Vector3(),sim=new THREE.Vector2();
  Object.assign(u,{
+   port:{value:null},verticalPort:{value:0},fleet:{value:null},inFlight:{value:0},portLoaded:{value:0},signal:{value:-200},
    waveSources:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,-90,0))},waveCount:{value:0},current:{value:image.texture},depthImage:{value:image.depthTexture},mirror:{value:reflection.texture},wind:{value:waterField()},
    lensEye:{value:vec},cameraBasis:{value:new THREE.Matrix3()},clipDist:{value:new THREE.Vector2()},framing:{value:new THREE.Vector2()},
    reach:{value:1},focalDepth:{value:17},macro:{value:0},quality:{value:1},useMirror:{value:0},air:{value:1},iris:{value:1}
@@ -420,7 +527,7 @@ export function makeOptics(scene,renderer,u,common,waveCode){
  // Queue the expensive optical composite while the CPU generates cloth.
  renderer.compile(pass,camera);
  const ground=-3.476;
- let lastMirror=-2,lastWidth=0,lastHeight=0,previousMode=-1;
+ let lastMirror=-2,lastLight=-10,lastWidth=0,lastHeight=0,previousMode=-1;
  function draw(cam,focus,close,compact,simTime){
    renderer.info.reset();
    renderer.getDrawingBufferSize(sim);
@@ -447,8 +554,11 @@ export function makeOptics(scene,renderer,u,common,waveCode){
    renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
    renderer.setRenderTarget(image);
    renderer.render(scene,cam);
-   if(reflect&&(!compact||Math.abs(simTime-lastMirror)>.059)){
-     lastMirror=simTime;
+   // A tap still lights the tree when animal time is paused. Sample its
+   // separate clock at the compact mirror's usual rate, including fade-out.
+   const lightTime=u.treeLight.value.y;
+   if(reflect&&(!compact||Math.abs(simTime-lastMirror)>.059||Math.abs(lightTime-lastLight)>.059)){
+     lastMirror=simTime;lastLight=lightTime;
      other.copy(cam);other.near=.08;other.far=72;
      other.position.y=2*ground-cam.position.y;
      other.lookAt(0,2*ground,0);
@@ -457,7 +567,7 @@ export function makeOptics(scene,renderer,u,common,waveCode){
      renderer.setRenderTarget(reflection);renderer.render(scene,other);
      u.viewport.value.copy(sim);
    }
-   if(u.air.value>.002)shore.draw(cam.aspect);
+   if(u.air.value>.002&&u.noel.value*u.portLoaded.value<.998)shore.draw(cam.aspect);
    renderer.setRenderTarget(null);
    renderer.render(pass,camera);
  }

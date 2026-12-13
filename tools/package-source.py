@@ -17,6 +17,7 @@ for pattern in [
     'index.html', '*.js', 'ui.css', 'vendor/three.module.js', 'vendor/LICENSE.txt',
     'assets/lagoon.jpg', 'assets/models.gz', 'assets/shore-a.flac',
     'assets/SOURCES.md', 'assets/exhibit/*.webp', 'blender/*.py', 'references/catalog.json',
+    'assets/noel/*.webp', 'tools/noel/*.js', 'tools/noel/*.cjs', 'tools/noel/*.json',
     'tools/*.mjs', 'tools/*.cjs', 'tools/*.json', 'tools/*.html', 'tools/*.py'
 ]:
     found = list(root.glob(pattern))

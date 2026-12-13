@@ -61,12 +61,34 @@ vec4 boundaryHit(vec3 ray,float entry,float chordEnd,float depth,out vec2 warp,o
   vec2 sc=(r*cameraBasis).xy;
   vec3 ref=skyColor(vec2(.47,.66)+sc*.317);
   ref=mix(ref,vec3(.682,.805,.847),snow*.66);
+  if(noel>.001){
+    float wick=exp(-pow(length((p-vec2(1.27,-1.34))*.71),2.));
+    float warmth=clamp(.45+g.y*1.5+g.x*1.07,0.,1.);
+    vec3 teal=mix(vec3(.021,.208,.31),vec3(.105,.72,.797),.517+g.y*.9+g.x*.55);
+    vec3 candle=vec3(1.,.625,.176)*wick*(.42+.56*warmth);
+    ref=mix(ref,teal+candle+vec3(.067,.42,.61)*smoothstep(.1,.25,g.y),.87*noel);
+  }
   ref=mix(ref,vec3(.74,.898,.74),morning*.45);
   float light=(1.-cloud*.58)*(1.-dark*.59);
   vec3 body=waterColor(1.59);
   float rim=exp(-abs(edge-4.552)*43.);
   vec3 col=mix(body,ref,.313+.637*fres);
   col+=sunTone()*(spec*1.18+.067*caustic(p*1.63)+.087*sqrt(max(0.,g.x+g.y+.07))+.29*rim)*light;
+  if(noel>.001){
+    vec3 star=vec3(1.215,3.79,-1.16);
+    vec3 toStar=normalize(star-vec3(p.x,h,p.y));
+    float along=dot(r,toStar);
+    float crest=smoothstep(.08,.34,g.y+.68*g.x);
+    float shine=pow(max(0.,along),48.);
+    float sunset=pow(max(0.,along),6.);
+    float lit=cameraBasis[2].x*p.y-cameraBasis[2].z*p.x;
+    vec3 tint=mix(vec3(.015,.21,.296),vec3(.167,.722,.793),smoothstep(-.24,.195,g.y+.48*g.x));
+    vec3 waterGlint=vec3(.44,.917,.958)*crest+vec3(.058,.134,.14)*rim;
+    float across=exp(-pow(abs(lit+1.13)/1.26,2.));
+    float fire=across*(.19+.71*crest+.37*caustic(p*1.338));
+    vec3 warm=vec3(1.,.636,.181)*(shine+sunset*.17+fire);
+    col=mix(col,tint+waterGlint+warm,noel*.904);
+  }
   float fromBelow=step(0.,ray.y);
   if(fromBelow>.5) {
     col=mix(body,ref,.145+.65*smoothstep(.55,.81,cosA));
@@ -76,7 +98,7 @@ vec4 boundaryHit(vec3 ray,float entry,float chordEnd,float depth,out vec2 warp,o
   warp=distortion.xy*vec2(.057/aspect,.042)*weight*(1.-smoothstep(4.12,4.52,edge));
   warp*=.65+.35*smoothstep(.0,1.,depth-z);
   crease=weight*rim;
-  return vec4(col,weight*clamp(.107+.548*fres+.19*rim+spec+.093*fromBelow,.113,.93));
+  return vec4(col,weight*clamp(.107+.548*fres+.19*rim+spec+.093*fromBelow-.173*noel,.073,.93));
 }
 float dropGlass(vec2 p,float layer,out vec2 vec){
   p*=vec2(23.,15.)*layer;
@@ -123,11 +145,11 @@ vec3 weatherLayer(vec3 sceneColor,vec2 uv,float visible,float edge,float fresh){
       float rnd=hash(tile+87.31),gate=hash(tile+.36);
       vec2 p=fract(track)-.5;
       p+=vec2(.32*sin(47.4*gate+.762*clockTime),.26*(gate-.5));
-      float shape=length(p)/(.018+.035*rnd+.006*k);
+      float shape=length(p)/((.018+.035*rnd+.006*k)*(1.-.46*noel));
       ice+=step(.561,gate)*(1.-smoothstep(.12,1.46+float(i==3)*.57,shape))*(.5+.39*rnd);
     }
-    sceneColor=mix(sceneColor,vec3(.944,.974,1.),min(.91,ice)*snow*visible*(1.-edge*.63));
-    sceneColor=mix(sceneColor,vec3(.826,.91,.962),snow*visible*sq(fresh)*edge*.374);
+    sceneColor=mix(sceneColor,vec3(.944,.974,1.),min(.91,ice)*snow*visible*(1.-edge*(.63+.172*noel))*(1.-noel*.39));
+    sceneColor=mix(sceneColor,vec3(.826,.91,.962),snow*visible*sq(fresh)*edge*.374*(1.-.961*noel));
   }
   return sceneColor;
 }

@@ -11,10 +11,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="浮游屿 · Pelagia">
 <meta property="og:description" content="17 位毛绒伙伴，一片珊瑚海。点一只动物，跟着它游进海晶球。">
-<meta property="og:image" content="https://kanon77.github.io/Pelagia/assets/screening/preview.jpg">
+<meta property="og:image" content="https://kanon77.github.io/Pelagia/assets/screening/starlight.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
-<meta property="og:image:alt" content="一颗海晶球浮在海面上，鲸鲨与海龟游过珊瑚礁。">
+<meta property="og:image:alt" content="雪橇飞过月亮，海晶球里的金色海星点亮珊瑚树，戴红帽的鲸鲨与海龟游过灯串。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="modulepreload" href="vendor/three.module.js">
@@ -30,9 +30,9 @@ if(!new URLSearchParams(location.search).has('pure') && typeof DecompressionStre
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<canvas id="ocean" tabindex="0" aria-label="海洋生态球。拖动旋转，滚轮缩放，点击动物跟随，按 T 巡游，按 H 隐藏界面"></canvas>
+<canvas id="ocean" tabindex="0" aria-label="海洋生态球。拖动旋转，滚轮缩放，点击动物跟随，按 T 巡游，按 H 隐藏界面。圣诞模式下点树顶海星或按 L 点灯，按 B 召唤雪橇"></canvas>
 <header>
-<div class="brand"><svg viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="23" cy="23" r="20.7"/><path d="M3 19q8-7 19 0t21 0M3 25q8-7 19 0t21 0M6 32q7-6 16 0t18-.5"/><circle cx="29" cy="11.9" r="3.3" stroke="none" fill="currentColor"/></svg><div><h1>浮游屿</h1><b>PELAGIA</b></div><div class="tray" id="compare"><button id="photo" aria-pressed="true" title="使用 Blender 预计算的局部遮光与天空图">烘焙光</button><button id="code" aria-pressed="false" title="关闭预计算遮光，天空改为实时绘制">实时光</button></div></div>
+<div class="brand"><svg viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="23" cy="23" r="20.7"/><path d="M3 19q8-7 19 0t21 0M3 25q8-7 19 0t21 0M6 32q7-6 16 0t18-.5"/><circle cx="29" cy="11.9" r="3.3" stroke="none" fill="currentColor"/></svg><div><h1>浮游屿</h1><b>PELAGIA</b></div><div class="festiveTray tray"><button id="theme" aria-pressed="false" title="圣诞"></button><i></i><button id="music" title="网易云音乐 (M)" aria-label="网易云音乐" aria-controls="radio" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17V6l12-3v12M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg><span>歌单</span></button></div><div class="tray" id="compare"><button id="photo" aria-pressed="true" title="使用 Blender 预计算的局部遮光与天空图">烘焙光</button><button id="code" aria-pressed="false" title="关闭预计算遮光，天空改为实时绘制">实时光</button></div></div>
 <nav>
 <div class="tray climate"><button id="time" aria-label="切换时间" aria-expanded="false"></button><i></i><button id="weather" aria-label="切换天气" aria-expanded="false"></button><i></i><button id="season" aria-label="切换季节" aria-expanded="false"></button></div>
 <button class="round" id="hide" title="隐藏界面 (H)"></button>
@@ -45,6 +45,7 @@ if(!new URLSearchParams(location.search).has('pure') && typeof DecompressionStre
 <div class="volumeTitle"><span id="soundMood"></span><button id="resetVolume">恢复默认</button></div>
 </div>
 </nav>
+<section id="radio" aria-label="网易云音乐" class="tray" hidden></section>
 </header>
 <aside id="info" class="tray" hidden>
 <button id="close" title="退出跟随"></button>
@@ -63,7 +64,7 @@ if(!new URLSearchParams(location.search).has('pure') && typeof DecompressionStre
 <div id="restore" class="tray" hidden><button id="hold" title="暂停巡游" hidden></button><button id="reveal" title="显示界面 (H)"></button></div>
 <div id="tip" hidden></div>
 <div id="load" role="status">
-<div class="loader"></div><span>正在唤醒珊瑚海</span>
+<div class="loader"></div><span id="loadTitle">正在唤醒珊瑚海</span>
 <!-- web-only -->
 <noscript>请启用 JavaScript 打开海晶球，或<a href="assets/screening/tour.mp4">直接播放巡游短片</a></noscript>
 <div id="slowStart" hidden><a id="slim" href="?pure">切换到纯代码版</a><a href="showcase.html#films">看巡游短片</a></div>

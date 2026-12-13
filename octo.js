@@ -60,7 +60,7 @@ export function createOcto(seed=1){
    return [r*cos(a),y,r*sin(a),mix(0xbb4f2b,0xe7773d,u)];
  },true,true);
  b.oval([0,-.094,0],[.223,.089,.218],0xf2b574,bind(0),13,36);
- const joints=11;
+ const joints=11,giftPalm=V();
  for(let i=0;i<8;i++){
    const angle=(i+.5)*TAU/8+.038*sin(i*5);
    const cs=cos(angle),sn=sin(angle);
@@ -140,7 +140,7 @@ export function createOcto(seed=1){
    const support=max(bed(x,z),max(bed(x-d,z),bed(x+d,z),bed(x,z+d),bed(x,z-d))-.214*w);
    return p.y+(support+w-y)/size+.0025+.013*ss(.34,.72,u)+.006*G((u-.774)/.126)+.008*G((u-.596)/.108);
  }
- function animate(t,speed=1,turn=0,bed=null){
+ function animate(t,speed=1,turn=0,bed=null,gift=0){
    const wave=1.91*t+phase;
    const pulse=.026*sin(wave);
    b.bones[cap].scale.set(1.-pulse*.47,1.+pulse,1.-pulse*.47);
@@ -157,6 +157,11 @@ export function createOcto(seed=1){
        target.x+=cs*curl-sn*side;
        target.z+=sn*curl+cs*side;
        target.y+=.036*sin(beat-.1)*u+.067*sin(.69*beat)*u*u*u+.066*ss(.18,.8,u)*max(0.,sin(f+1.3-u*3.9))**2;
+       if(i===6&&gift>0){
+         const prop=ss(.18,.89,u);
+         target.y+=gift*(.36+.032*sin(wave*1.22))*prop;
+         target.x+=gift*.069*prop;target.z+=gift*.091*prop;
+       }
        limits[j]=height(target,u,bed);
      }
      // Smooth the profile above a shell or starfish before fitting the chain.
@@ -192,8 +197,9 @@ export function createOcto(seed=1){
        b.bones[ids[j-1]].quaternion.multiplyQuaternions(inv,q);
        rotation.copy(q);
        prev.addScaledVector(step,steps[j].length());
+       if(i===6&&j===joints-1)giftPalm.copy(prev);
      }
    }
  }
- return {group,animate};
+ return {group,animate,giftPalm};
 }

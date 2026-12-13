@@ -6,10 +6,17 @@ import {createReef} from './reef.js';
 import {timeline,lensAt,duration} from './director.js';
 import {soundscape,climate,seasons,defaultVolume} from './acoustics.js';
 import {makeFur,primeCoats} from './fur.js';
+import {solstice} from './holiday.js';
+import {snowRadio} from './radio.js';
 const query=new URLSearchParams(location.search);
 const inspecting=query.has('inspect'),offlineCapture=inspecting&&query.has('film');
 const hosted=location.protocol==='https:'||location.protocol==='http:';
 if(hosted&&query.has('pure'))window.PURE_CODE=true;
+const calendar=new Date(),festiveMonth=calendar.getMonth()===11||(calendar.getMonth()===0&&calendar.getDate()<=6);
+const pinned=query.get('theme');
+let festive=pinned==='christmas'||(!pinned&&!window.PURE_CODE&&(window.CHRISTMAS||festiveMonth));
+document.body.classList.toggle('christmas',festive);
+if(festive)document.getElementById('loadTitle').textContent='正在点亮雪港';
 const loadingModels=preload();
 const perf={};
 let checkpoint=performance.now();
@@ -17,6 +24,7 @@ function mark(stage){const current=performance.now();perf[stage]=+(current-check
 const $=id=>document.getElementById(id);
 const canvas=$('ocean');
 const svg={
+ tree:'<path d="M12 2 6 9h3l-5 6h4l-5 5h18l-5-5h4l-5-6h3Z"/><path d="M12 20v2"/>',
  auto:'<path d="M4 8a8.5 8.5 0 0 1 15-1l1 2M20 5v4h-4M20 16a8.5 8.5 0 0 1-15 1l-1-2M4 19v-4h4"/><path d="M12 9v6m-3-3h6"/>',
  spring:'<path d="M12 21v-7C12 8 15 4 22 4c0 6-3 10-10 10zm0 2C6 16 3 13 2 8c7 0 10 3 10 8Z"/>',
  summer:'<path d="M20 3C9 3 5 7 5 13a6 6 0 0 0 6 6c6 0 10-7 9-16ZM3 21 15 9"/>',
@@ -63,7 +71,7 @@ if(hosted){
 }
 let renderer;
 try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'high-performance'});
+ renderer=new THREE.WebGLRenderer({canvas,antialias:devicePixelRatio<=1.25&&innerWidth>=900,alpha:true,powerPreference:'high-performance'});
 }catch(e){fail();throw e}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.04,90);
 const {min,max,cos,sin,PI,exp}=Math, clamp=THREE.MathUtils.clamp;
@@ -86,20 +94,23 @@ function warmUp(){
  renderer.setRenderTarget(null);
 }
 warmUp();
-mark('reef');const {animals,step}=school(scene,reef);useLighting(reef,animals);mark('wildlife');
+mark('reef');const {animals,step}=school(scene,reef,festive);useLighting(reef,animals);mark('wildlife');
 const kinds=Object.keys(species);
 const names={shark:'鲸鲨',clown:'小丑鱼',turtle:'海龟',tang:'黄刺尾鱼',jelly:'水母',ray:'蝠鲼',octo:'章鱼'};
 let chosen=null,paused=false,t=0,yaw=0,pitch=.217,distance=17.6,az=0,el=.217,scale=1,offset=0,yoff=0;
 const center=new THREE.Vector3(),zero=new THREE.Vector3();
-const world={dark:0,dusk:0,cloud:0,rain:0,snow:0,morning:0,spring:0,autumn:0,winter:0},target={...world};
+const world={noel:+festive,dark:0,dusk:0,cloud:0,rain:0,snow:0,morning:0,spring:0,autumn:0,winter:0},target={...world};
 const times={noon:'白昼',dusk:'黄昏',night:'夜晚',morning:'清晨'},skies={clear:'晴天',cloud:'多云',rain:'小雨',snow:'初雪'};
-const defaults={time:'noon',weather:'clear',season:'auto'};
+const classic={time:'noon',weather:'clear',season:'auto'},evening={time:'night',weather:'snow',season:'auto'};
+let defaults=festive?evening:classic;
+const presets={christmas:{...evening},classic:{...classic}};
 const mode={...defaults};
 let shareReady=false;
 function syncAddress(){
  if(!shareReady||cruise)return;
  const url=new URL(location.href);
  url.searchParams.delete('tour');
+ url.searchParams.set('theme',festive?'christmas':'classic');
  for(const key of Object.keys(defaults)){
    if(mode[key]===defaults[key])url.searchParams.delete(key);
    else url.searchParams.set(key,mode[key]);
@@ -135,7 +146,7 @@ function change(key,value){
 }
 for(const key of Object.keys(mode)){
  const param=query.get(key);
- change(key,hosted&&param&&Object.hasOwn(labels[key],param)?param:mode[key]);
+ change(key,param&&Object.hasOwn(labels[key],param)?param:mode[key]);
  $(key).onclick=()=>{
   const was=$(key).ariaExpanded==='true';dismiss();if(was)return;
   $(key).ariaExpanded='true';choices.innerHTML='';choices.hidden=false;
@@ -151,13 +162,16 @@ for(const key of Object.keys(mode)){
   choices.style.right=Math.max(0,innerWidth-b.x-b.width/2-choices.offsetWidth/2-parseFloat(getComputedStyle(document.querySelector('header')).right))+'px';
  };
 }
+if(festive)Object.assign(world,target);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.climate,#choices,#mixer,#sound'))dismiss()});
 let clearFur=null;
 let transit=null,autoPivot=null;
 function manualOrbit(){autoPivot=null}
 function focus(a,span){
  if((a||null)!==chosen){
-   transit={age:0,span:span??(reduceMotion?.28:chosen&&a?1.268:1.52),start:center.clone(),depart:a?null:chosen,goal:(a?a.pos:zero).clone(),distance,offset,yoff,pitch,gate,macro:closeView};
+   const descent=chosen&&a?1.268:1.52;
+   const seabed=festive&&chosen&&(chosen.kind==='octo'||a?.kind==='octo');
+   transit={age:0,span:span??(reduceMotion?.28:seabed?2.08:descent),start:center.clone(),depart:a?null:chosen,goal:(a?a.pos:zero).clone(),distance,offset,yoff,pitch,gate,macro:closeView};
  }
  if(chosen!==a){
  if(chosen?.kind==='jelly')chosen.pivot.traverse(o=>{if(o.isMesh)o.material.depthWrite=false});
@@ -165,7 +179,7 @@ function focus(a,span){
  if(a?.kind==='jelly')a.pivot.traverse(o=>{if(o.isMesh)o.material.depthWrite=true});
  if(a)clearFur=makeFur(a.pivot,a.kind);
  }
- chosen=a||null;scale=1;az=0;el=chosen?.205:.217;$('tip').hidden=true;
+ chosen=a||null;scale=1;az=0;el=chosen?.205:festive?.174:.217;$('tip').hidden=true;
  document.body.classList.toggle('following',!!a);
  syncAddress();
  for(const btn of $('icons').children){const hit=btn.dataset.kind===a?.kind;btn.classList.toggle('chosen',hit);btn.ariaPressed=String(hit)}
@@ -179,7 +193,7 @@ function focus(a,span){
  az=a.kind==='jelly'?from:(Math.abs(from)<PI/2?.478:PI-.478);
  if(a.kind==='ray'){az=Math.abs(from)<PI/2?1.102:PI-1.102;el=.734}
  if(a.kind==='turtle'){el=.507;az=Math.abs(from)<PI/2?.639:PI-.639}
- if(a.kind==='octo'){az=.2;el=.38}
+ if(a.kind==='octo'){az=festive?.048:.2;el=.38}
  if(a.kind==='jelly')az=deltaAngle(yaw);
  if(a.kind==='clown'||a.kind==='tang')az=deltaAngle(az-a.heading);
  autoPivot=null;
@@ -192,10 +206,10 @@ function focus(a,span){
    autoPivot={subject:a,angle:az};
  }
 }
-function pickKind(kind){
+function pickKind(kind,span){
  const same=animals.filter(a=>a.kind===kind);
- if(chosen?.kind===kind)focus(same[(same.indexOf(chosen)+1)%same.length]);
- else focus(same.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position))[0]);
+ if(chosen?.kind===kind)focus(same[(same.indexOf(chosen)+1)%same.length],span);
+ else focus(same.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position))[0],span);
 }
 $('prev').onclick=()=>pickKind(kinds[(kinds.indexOf(chosen.kind)+kinds.length-1)%kinds.length]);
 $('next').onclick=()=>pickKind(kinds[(kinds.indexOf(chosen.kind)+1)%kinds.length]);
@@ -213,6 +227,7 @@ function showControls(){
  hideTimer=setTimeout(()=>$('restore').classList.add('faded'),2350);
 }
 function clean(value){
+ radio.hide();
  dismiss();$('tip').hidden=true;
  document.body.classList.toggle('clean',value);
  document.body.classList.toggle('touring',!!cruise);
@@ -244,7 +259,9 @@ function direct(dt){
  cruise.elapsed+=dt;
  const s=cruise.elapsed;
  while(timeline[cruise.cue]&&s>=timeline[cruise.cue].at){
-    const key=timeline[cruise.cue++];
+    let key=timeline[cruise.cue++];
+    if(festive&&key.at===0)key={...key,time:'night',weather:'snow'};
+    if(festive&&key.at===35.19)key={...key,time:'night',weather:'snow'};
     if(key.time)change('time',key.time);
     if(key.weather)change('weather',key.weather);
     if('to' in key){
@@ -316,7 +333,7 @@ for(const a of animals)a.pivot.traverse(m=>{if(m.isMesh)hitMeshes.push(m)});
 function pick(x,y){
  ndc.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(ndc,cam);
  ray.near=cam.near;
- const hit=ray.intersectObjects(hitMeshes.filter(m=>m.userData.body.pivot.visible),false)[0];
+ const hit=ray.intersectObjects(hitMeshes.filter(m=>m.visible&&m.userData.body.pivot.visible),false)[0];
  if(hit)return hit.object.userData.body;
  const p=new THREE.Vector3();
  let nearest,dist=Infinity;
@@ -391,13 +408,24 @@ canvas.onpointermove=e=>{
   if(Math.hypot(p.startX-x,p.startY-y)>5)moving=true;
   if(moving){manualOrbit();az-=dx*.007;el=clamp(el+dy*.005,chosen?-.24:-.39,1.14)}
  }else if(!isClean()&&e.pointerType==='mouse'&&performance.now()-hoverTime>72){
-  hoverTime=performance.now();const body=pick(x,y);
+  hoverTime=performance.now();
+  const bell=festive&&festival.hit(x,y);
+  if(bell||(festive&&festival.starHit(x,y))){
+    canvas.style.cursor='pointer';$('tip').hidden=false;
+    $('tip').textContent=bell?'轻敲金铃 · 召唤雪橇':'轻点海星 · 点亮树灯';
+    $('tip').style.left=max(4,min(innerWidth-$('tip').offsetWidth-6,x+15))+'px';$('tip').style.top=min(innerHeight-44,y+15)+'px';return
+  }
+  const body=pick(x,y);
   canvas.style.cursor=body?'pointer':'grab';$('tip').hidden=!body;
   if(body){$('tip').textContent=species[body.kind][0]+' · '+names[body.kind];$('tip').style.left=min(innerWidth-140,x+15)+'px';$('tip').style.top=min(innerHeight-44,y+15)+'px'}
  }
 };
 canvas.onpointerup=e=>{
- if(pointers.has(e.pointerId)&&!moving&&pointers.size===1){const a=pick(e.clientX,e.clientY);if(a||chosen)focus(a);else respond(e.clientX,e.clientY)}
+ if(pointers.has(e.pointerId)&&!moving&&pointers.size===1){
+    if(festive&&festival.hit(e.clientX,e.clientY))festival.ringBell(t);
+    else if(festive&&festival.starHit(e.clientX,e.clientY,e.pointerType==='touch'))festival.lightStar();
+    else{const a=pick(e.clientX,e.clientY);if(a||chosen)focus(a);else respond(e.clientX,e.clientY)}
+ }
  pointers.delete(e.pointerId);canvas.style.cursor='grab'
 };
 canvas.onpointerleave=()=>{$('tip').hidden=true};
@@ -406,12 +434,16 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(cruise)return;zoom(exp
 window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='Escape'){
-   if(cruise)endTour();else if(isClean())clean(false);
+   if(!$('radio').hidden){radio.hide();$('music').focus()}
+   else if(cruise)endTour();else if(isClean())clean(false);
    else if(choices.hidden&&$('mixer').hidden)focus(null);
    else{if($('mixer').contains(e.target))$('sound').focus();dismiss()}
    return;
  }
- if(e.target.matches('input'))return;
+ if(e.target.matches('input,textarea,select'))return;
+ if(e.code==='KeyL'&&festive&&!e.repeat&&!cruise){festival.lightStar();return}
+ if(e.code==='KeyB'&&festive&&!e.repeat&&!cruise){festival.ringBell(t);return}
+ if(e.code==='KeyM'&&!e.repeat&&!isClean()){$('music').click();return}
  if(e.code==='KeyT'&&!e.repeat){cruise?endTour():startTour();return}
  if(e.code==='KeyH'&&!e.repeat){if(cruise)endTour();else clean(!isClean());return}
  if(cruise){
@@ -452,16 +484,45 @@ function resize(){
  renderer.setPixelRatio(min(devicePixelRatio,lowDetail?1:1.8,Math.sqrt((lowDetail?1150000:2850000)/(w*h))));
  renderer.setSize(w,h,false);
  cam.aspect=w/h;
- const fraction=max(.28,min(.747,.887*w/h,1.-147/h));
+ const fraction=max(.28,min(festive?.782:.747,(festive?.844:.887)*w/h,1.-147/h));
  fit=Math.sqrt(25+(5/(Math.tan(42*PI/360)*fraction))**2);
  cam.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);resize();distance=fit;
 // Start already framed. There is no need to animate an entrance behind the loader.
-yoff=innerHeight*(innerWidth>innerHeight&&innerHeight<=570?.011:.056);
+yoff=innerHeight*(festive?(innerHeight<=570?.005:.026):innerWidth>innerHeight&&innerHeight<=570?.011:.056);
 const cameraOffset=new THREE.Vector3(),eye=new THREE.Vector3(),delta=new THREE.Vector3();
 // The URL is parsed before the optional model download.
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const festival=solstice({scene,cam,renderer,sea,animals,invalidate,reduced:reduceMotion});
+const radio=snowRadio($,dismiss);
+function markChristmas(){
+ $('theme').innerHTML=icon('tree')+'<span>圣诞</span>';
+ $('theme').ariaPressed=String(festive);$('theme').title=festive?'切换回四季海景':'装扮圣诞海晶球';
+ $('theme').ariaLabel=$('theme').title;
+ document.body.classList.toggle('christmas',festive);
+ target.noel=+festive;
+ if(!festive)festival.stopLights();
+ if(festive){
+   festival.install(t);
+   for(const a of animals)a.pivot.traverse(m=>{
+     if(m.isMesh&&m.userData.body&&!hitMeshes.includes(m))hitMeshes.push(m)
+   })
+ }
+}
+$('theme').onclick=()=>{
+ const old=festive?'christmas':'classic';
+ Object.assign(presets[old],mode);
+ festive=!festive;defaults=festive?evening:classic;
+ markChristmas();
+ const state=presets[festive?'christmas':'classic'];
+ Object.assign(mode,state);
+ for(const k of Object.keys(mode))change(k,state[k]);
+ if(!chosen)el=festive?.174:.217;
+ resize();invalidate()
+};
+if(festive)pitch=el=.174;
+markChristmas();
 let task=0,draws=0,lastChange=0,turnRate=0,nearFade=0,elapsedTime=0;
 const blend=(a,b,q)=>a+(b-a)*q;
 const prompt=()=>{if(!task&&!document.hidden&&!offlineCapture)task=requestAnimationFrame(frame)};
@@ -476,7 +537,7 @@ document.addEventListener('visibilitychange',()=>{
 for(const e of ['pointerdown','pointerup','wheel','click','keydown','resize','fullscreenchange']){
  window.addEventListener(e,invalidate,{passive:true,capture:true});
 }
-const isStill=()=>paused&&(!!cruise||(!transit&&Math.abs(lastChange)<.00042));
+const isStill=()=>paused&&(!!cruise||(!festival.lighting&&!transit&&Math.abs(lastChange)<.00042));
 function frame(now,interval=0,draw=true){
  task=0;
  let elapsed=interval||(last?(now-last)*.001:.016);
@@ -485,7 +546,9 @@ function frame(now,interval=0,draw=true){
  direct(dt);
  if(cruise&&paused)dt=0;
  if(!paused){
-  const sub=Math.ceil(dt/.017);
+  const octo=animals.at(-1);
+   octo.presentation=((octo.presentation||0)+((chosen===octo?1:0)-(octo.presentation||0))*(1.-exp(-dt*2.52)));
+   const sub=Math.ceil(dt/.017);
   for(let i=0;i<sub;i++){t+=dt/sub;step(dt/sub,t,world)}
   reef.animate(t,animals,world);
   // Waves originate under the highest fin or bell rather than the pivot.
@@ -517,7 +580,7 @@ function frame(now,interval=0,draw=true){
  const margin=panel&&!portrait?panel.right+10:0;
  const mobileTop=panel&&portrait?Math.min(panel.top-10,innerWidth<=760?106:86):0;
  const screenSide=-.5*margin;
- const screenTop=chosen?(panel&&portrait?.5*(innerHeight-panel.top-mobileTop):innerHeight*(short&&!minimal?.009:.026)):innerHeight*(minimal?.046:short?.011:.056);
+ const screenTop=chosen?(panel&&portrait?.5*(innerHeight-panel.top-mobileTop):innerHeight*(short&&!minimal?.009:.026)):innerHeight*(festive?(minimal?.009:short?.005:.026):minimal?.046:short?.011:.056);
  const lengthFactor=chosen?(chosen.kind==='jelly'?2.36:chosen.kind==='octo'?2.19:chosen.kind==='ray'?1.746:1.714):1;
  const widthRatio=innerHeight/max(100,innerWidth-margin);
  const heightRatio=panel&&portrait?innerHeight/max(80,panel.top-mobileTop):1;
@@ -588,6 +651,8 @@ function frame(now,interval=0,draw=true){
  const u=sea.optics.uniforms;
  u.iris.value=1.+(subject?.kind==='jelly'?.38:.095)*closeView;
  u.cutDistance.value=nearFade;
+ u.treeClip.value=subject&&world.noel>.006?
+     (depth+subject.size*.04)*THREE.MathUtils.smoothstep(framing,.12,.91)*THREE.MathUtils.smoothstep(closeView,.35,.888):0;
  u.macro.value=closeView;
  cam.near=.039;
  cam.fov=360/PI*Math.atan(Math.tan(42*PI/360)*gate);
@@ -626,21 +691,26 @@ function frame(now,interval=0,draw=true){
  lastChange=max(lastChange,Math.abs(gate-lensTarget),Math.abs(nearFade-justBehind),Math.abs(turnRate),Math.abs(seek),Math.abs(pitch-el),
   Math.abs(screenSide-offset)*.008,Math.abs(screenTop-yoff)*.008,center.distanceTo(goal),Math.abs(followDist/scale-distance),Math.abs(+!!chosen-closeView));
  cam.setViewOffset(innerWidth,innerHeight,offset,yoff,innerWidth,innerHeight);
+ festival.advance(dt);
  if(!draw)return;
  if(on)ambience.move(closeView,world);
  sea.update(t,world,fit/distance*min(1,cam.aspect*1.1));
- sea.optics.draw(cam,depth,closeView,lowDetail,t);draws++;
+ festival.update(t,world,closeView,lowDetail);
+ sea.optics.draw(cam,depth,closeView,lowDetail,t);
+ festival.draw(t,closeView,yaw,fit/distance,world.noel);
+ draws++;
  if(discardWarmup){discardWarmup();discardWarmup=null}
  if(!$('load').style.opacity){mark('first frame');$('load').style.opacity='0';setTimeout(()=>{$('load').hidden=true},540)}
  if(!isStill())prompt();
 }
-if(inspecting)window.inspectSea={perf,prebuilt,cam,scene,animals,renderer,world,mode,focus:a=>{focus(a);invalidate()},reef,sea,respond,
+if(inspecting)window.inspectSea={perf,festival,get festive(){return festive},prebuilt,cam,scene,animals,renderer,world,mode,focus:(a,span)=>{focus(a,span);invalidate()},reef,sea,respond,
   get time(){return t},get mix(){return {season:climate(mode),on,volume:ambience?.level,duration:ambience?.duration,targets:ambience?.targets}},get waitingForFur(){return !!clearFur?.waiting()},get paused(){return paused},get draws(){return draws},get selected(){return chosen},
   get camera(){return {yaw,pitch,el,az,scale,distance,offset,yoff,closeView}},get lowDetail(){return lowDetail},
   manual(){return offlineCapture},
+  lightStar(){if(festive)festival.lightStar()},
   get touring(){return !!cruise},tour(flag=true){flag?startTour():endTour()},
   clean:flag=>clean(flag),
-  choose(kind){pickKind(kind);invalidate()},
+  choose(kind,span){pickKind(kind,span);invalidate()},
   change(k,value){change(k,value);invalidate()},
   orbit(angle,height,s){manualOrbit();az=angle;el=height;scale=s;invalidate()},
   advance(dt,draw=true){if(!offlineCapture)throw new Error('Use ?inspect&film for a fixed clock');frame(0,dt,draw);return t}

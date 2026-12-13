@@ -27,6 +27,40 @@ function illumination(key,geo){
   else assert(hi>lo,key+' irradiance');
   ambient+=data.length/4;
 }
+// Sample the fabric away from the darts and piping. The blue panels can
+// have a vertical dye gradient and grain but no pale spots or bands.
+function sharkFabric({width,height,data}){
+  let pale=0,contrast=0;
+  for(let y=Math.floor(.12*height);y<.95*height;y+=3){
+    const v=y/height;
+    if(v>.23&&v<.465)continue;
+    let high=0,low=255;
+    for(let x=Math.floor(.19*width);x<.85*width;x+=3){
+      if(x/width>.44&&x/width<.54)continue;
+      const i=(y*width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+      if(v<.24)assert(r>205&&g>205&&b>180,'Shark belly lost its ivory fabric');
+      else{
+        if(b-r<=35||g<=r)pale++;
+        high=Math.max(high,r);low=Math.min(low,r);
+      }
+    }
+    if(v>.46)contrast=Math.max(contrast,high-low);
+  }
+  assert.equal(pale,0,'Pale marks on the blue shark panel');
+  assert(contrast<22,'Light bands on the blue shark panel');
+}
+// The fins use vertex paint instead of the body texture. Only their
+// undersides should share the pale belly colour.
+function sharkFins({position,normal,color}){
+  const seen=new Set();
+  for(let i=0;i<position.count;i++){
+    const z=position.getZ(i);
+    if(Math.abs(z)<.20||normal.getY(i)<.8)continue;
+    seen.add(Math.sign(z));
+    assert(color.getZ(i)>color.getX(i),'Pale inlay on the upper shark fin');
+  }
+  assert.equal(seen.size,2,'Expected both pectoral fins');
+}
 for(const child of reef.group.children)illumination(child.name,child.geometry);
 const visited=new Set();
 for(const actor of animals){
@@ -37,6 +71,7 @@ for(const actor of animals){
    if(visited.has(key))return;visited.add(key);
    const spec=db.patterns[key];
    assert(spec,key);assert.equal(spec.joints,m.skeleton.bones.length);
+   if(key==='shark')sharkFins(g.attributes);
    corners+=g.attributes.position.count;
    for(const [id,arr] of Object.entries(spec)){
      if(id==='joints')continue;
@@ -48,6 +83,7 @@ for(const actor of animals){
    }
    if(m.material.map){
      const image=m.material.map.image,tex=db.maps[key==='shark'?'indigo':key];
+     if(key==='shark')sharkFabric(image);
      assert.equal(tex.w,image.width);assert.equal(tex.h,image.height);
      assert(raw(image.data).equals(slice(tex.data)),key+' pigment');
      textures++;

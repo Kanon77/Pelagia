@@ -15,6 +15,7 @@ test('sea-test.mjs',path.join(dir,'seams.json'));
 for(const [id,mode,file] of [['desktop','desktop','Pelagia.html'],['mobile','mobile','Pelagia.html'],['pure','desktop','Pelagia-Pure.html'],['pure-mobile','mobile','Pelagia-Pure.html']]){
  test('validate.cjs',path.join(dir,id),file,mode);
 }
+test('holiday-browser.cjs',path.join(dir,'christmas'));
 test('devtest.cjs',path.join(dir,'dev'));
 test('layout.cjs',path.join(dir,'layout'),'Pelagia.html',dims);
 test('transitions.cjs',path.join(dir,'transitions'));

@@ -186,29 +186,12 @@ function whaleShark(phase){
   const b=new Body((x)=>along(chain,(base-x)/(base-end)),'shark');
   for(let i=1;i<=11;i++)chain.push(b.joint(chain.at(-1),(i===1?base:0)+(end-base)/11,0,0));
   const map=skinMap('indigo',1280,640,(u,v)=>{
-    // Unrolled fabric panels. Off-white constellations change size on each row.
+    // Plain blue plush rolls into an ivory belly along the sewn edge.
     const x=(u-.038)/.952-.5;
     const lat=(v-.018)/.964*2.-1,t=sin(lat*PI*.5);
     const seam=-.39+.19*ss(.22,.496,x)-.062*sin(x*9+1.2)+.012*cos(44*x);
     const d=t-seam;
     let c=dye([75,143,157],[33,72,105],ss(-.46,.92,t));
-    const radius=.129+.029*cos(6*x);
-    const y=t*radius;
-    const curve=x+.008*sin(25*y+5*x)+.009*cos(17*x)+.1*y;
-    const f=sin(curve*106+1.7);
-    let stripes=ss(.72,.999,f)*ss(.06,.19,d)*ss(.39,.08,x)*.205;
-    c=dye(c,[173,203,192],stripes);
-    let peak=0;
-    for(let j=0;j<7;j++){
-      const count=(j%3===1?27:24);
-      const row=lat*PI*.5+.232-j*.272+.038*sin(12.7*x+j*2.7)+.021*cos(39*x+j*1.3);
-      const id=Math.round(curve*count+j*1.728);
-      const dx=(curve*count+j*1.728-id)/count+.0032*sin(14.8*id+24*j);
-      const rr=.0078+.00198*cos(id*1.42+j*3.36)+.0013*sin(id*8+j*1.2);
-      const dist=Math.hypot(dx,row*radius*.87);
-      peak=max(peak,ss(rr+.0016,rr-.0016,dist)*(.742+.122*cos(id+j*32)));
-    }
-    c=dye(c,[238,237,198],peak*ss(.04,.163,d)*ss(.448,.29,x)*ss(-.397,-.27,x));
     c=dye(c,[246,237,212],ss(.011,-.016,d));
     // Roll the fabric under, then catch the join with small running stitches.
     const stitches=ss(.016,.004,abs(d-.042))*ss(-.18,.5,cos(341*x+4*t));
@@ -252,9 +235,7 @@ function whaleShark(phase){
       [.073,-.058,-.088,.259*s,.026],[-.006,-.099,-.089,.309*s,.02],[-.08,-.117,-.08,.339*s,.013],[-.112,-.113,-.078,.345*s,0]],'z',
       (u,t,x,y,z,o)=>{
         const c=mix(0x35677e,0x5a95a0,.19+.49*u+.14*t);
-        const inlay=max(0,1-sqrt((t-.56)**2*8+(u-.73)**2*74));
-        let color=mix(c,0xe3e0bc,ss(.5,.9,inlay));
-        return [tint(mix(color,0xe5ddc2,ss(-.002,-.012,o)),.88+.12*sin(PI*u)),null,[id,endId,ss(.29,.86,u)]];
+        return [tint(mix(c,0xe5ddc2,ss(-.002,-.012,o)),.88+.12*sin(PI*u)),null,[id,endId,ss(.29,.86,u)]];
       },32,25);
     b.foil([[-.112,-.199,-.021,.046*s,.009],[-.151,-.224,-.047,.089*s,.016],[-.201,-.23,-.049,.112*s,.012],[-.223,-.224,-.051,.114*s,0]],
       'z',(u,t)=>[mix(0x81a6a5,mid,u)],15);

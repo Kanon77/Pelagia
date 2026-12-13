@@ -96,7 +96,7 @@ function lattice(){
 }
 const waveCode=`
 uniform vec3 cycle;
-uniform float procedural, clockTime, dusk, dark, cloud, rain, snow, morning, aspect, zoom;
+uniform float noel, procedural, clockTime, dusk, dark, cloud, rain, snow, morning, aspect, zoom;
 uniform vec3 sunlight;
 uniform sampler2D sky, ripple, sunMap;
 uniform vec2 viewport;
@@ -158,7 +158,13 @@ vec3 waterColor(float y){
  col=mix(col,col*vec3(.96,1.063,.91),cycle.x);
  col=mix(col,col*vec3(1.07,.96,.936)+vec3(.034,.014,.002)*h,cycle.y);
  col=mix(col,col*vec3(1.04,.968,1.097)+vec3(.031,.018,.028)*h,cycle.z*(1.-snow));
- return col*(1.-dark*.49-cloud*.15);
+ col*=1.-dark*.49-cloud*.15;
+ if(noel>.001){
+   vec3 bay=mix(vec3(.002,.081,.167),vec3(.008,.404,.43),h);
+   bay+=vec3(.046,.269,.248)*h*h*h;
+   col=mix(col,bay+col*.07,noel*(.41+.58*dark));
+ }
+ return col;
 }
 `;
 const vert=`varying vec3 wp;
@@ -166,8 +172,8 @@ void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*
 export function ocean(scene,renderer){
  const sky=window.PURE_CODE?null:new THREE.TextureLoader().load('assets/lagoon.jpg');
  // Background and glass shaders operate in display space, scene meshes in linear space.
- const u={cycle:{value:new THREE.Vector3()},procedural:{value:+!!window.PURE_CODE},clockTime:{value:0},dark:{value:0},dusk:{value:0},cloud:{value:0},rain:{value:0},snow:{value:0},morning:{value:0},aspect:{value:1},zoom:{value:1},
-  cutDistance:{value:0},sky:{value:sky},ripple:{value:lattice()},sunlight:{value:new THREE.Vector3(-.44,.83,.33)},viewport:{value:new THREE.Vector2()}};
+ const u={noel:{value:0},cycle:{value:new THREE.Vector3()},procedural:{value:+!!window.PURE_CODE},clockTime:{value:0},dark:{value:0},dusk:{value:0},cloud:{value:0},rain:{value:0},snow:{value:0},morning:{value:0},aspect:{value:1},zoom:{value:1},
+  treeLight:{value:new THREE.Vector4(0,-10,0,0)},treeClip:{value:0},cutDistance:{value:0},sky:{value:sky},ripple:{value:lattice()},sunlight:{value:new THREE.Vector3(-.44,.83,.33)},viewport:{value:new THREE.Vector2()}};
  function mesh(geo,frag,opts={},order=0,vs=vert){
   const o=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:common+frag,...opts}));
   o.renderOrder=order;scene.add(o);return o;
@@ -186,7 +192,7 @@ export function ocean(scene,renderer){
   vec3 c=mix(skycol,vec3(.34,.75,.86)*(1.-dark*.78),.09+.19*pow(f,2.));
   if(h>-.025){
     vec3 col=waterColor(wp.y);
-    float bright=max(.33,1.-cloud*.52-dark*.55);
+    float bright=max(.33,1.-cloud*.52-dark*.55)+.23*noel;
     float b=beam(wp)*.4+beam(wp-v*1.2)*.24;
     col+=vec3(.56,1.,1.)*(.019+.151*b)*bright*smoothstep(-3.,2.,wp.y);
     col+=vec3(.36,.76,.82)*caustic(wp.xz*.78+wp.y*.15)*.18*exp(-h*1.6)*bright;
@@ -195,6 +201,15 @@ export function ocean(scene,renderer){
     c=mix(c,col,border);
   }
   float a=mix(.217+.31*pow(f,4.),1.,border);
+  if(noel>.001){
+    // Light travelling through a short chord at the lip is almost unattenuated.
+    float chord=2.*sqrt(max(0.,25.-dot(wp-v*dot(wp,v),wp-v*dot(wp,v))));
+    float transmission=exp(-.072*chord);
+    float wet=mix(.361,.889,1.-transmission);
+    float coat=mix(.019+.087*pow(f,5.),wet,border);
+    a=mix(a,coat,noel);
+    c=mix(c,c*vec3(.59,1.014,.952),noel*border);
+  }
   gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.17))*a,a);
  }`,{side:THREE.BackSide},-12);
 
@@ -276,6 +291,7 @@ export function ocean(scene,renderer){
       }
       shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',softer).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb=clamp(diffuseColor.rgb,vec3(0.),vec3(4.));').replaceAll('sqrt(diffuseColor.rgb)','sqrt(max(vec3(0.),diffuseColor.rgb))');
       Object.assign(shader.uniforms,u);
+      shader.uniforms.treeClip=o.userData.bough?u.treeClip:{value:0};
       shader.uniforms.filmFade=fade;shader.uniforms.inFocus=focus;shader.uniforms.defocus=behind;
       shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
@@ -285,10 +301,13 @@ export function ocean(scene,renderer){
         #endif
         wp=(modelMatrix*surfacePt).xyz;
       `);
-      shader.fragmentShader=common+'uniform float cutDistance,filmFade,inFocus,defocus;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+      shader.fragmentShader=common+'uniform vec4 treeLight;uniform float treeClip,cutDistance,filmFade,inFocus,defocus;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
          #include <clipping_planes_fragment>
-         if(cutDistance>.018||filmFade<.997){
+         if(cutDistance>.018||treeClip>.018||filmFade<.997){
           float keep=filmFade*mix(smoothstep(cutDistance-.287,cutDistance+.14,length(vViewPosition)),1.,inFocus);
+          // A nearby branch must clear the focus plane, including the fins
+          // on either side, before the camera locks onto the swimmer.
+          if(treeClip>.018)keep*=smoothstep(treeClip-.07,treeClip+.31,vViewPosition.z);
           if(keep<.998) {
             float blendKey=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
             if(keep<blendKey)discard;
@@ -298,17 +317,36 @@ export function ocean(scene,renderer){
          vec2 projected=wp.xz-wp.y*sunlight.xz/max(sunlight.y,.32);
          float lightField=focusLight(wp);
          float shade=clamp((2.1-wp.y)*.18,0.,1.);
-         float falloff=max(.24,(1.-cloud*.58)*(1.-dark*.54));
+         float falloff=max(.24,(1.-cloud*.58)*(1.-dark*.54))+.35*noel;
          outgoingLight*=vec3(.99-.14*shade,1.,1.+.06*shade)*(1.012+lightField*falloff*(.144+.118*shade));
          outgoingLight+=max(0.,lightField)*vec3(.006,.013,.012)*falloff;
+         if(noel>.001){
+           vec3 source=vec3(1.24,clamp(wp.y+.83,-1.61,3.73),-1.24);
+           vec3 lamp=source-wp;
+           float d2=dot(lamp,lamp);
+           float cosine=clamp(dot(normal,normalize((viewMatrix*vec4(lamp,0.)).xyz)),.0,1.);
+           float glint=.90+.127*treeLight.w*cos(treeLight.x*1.88+3.83*wp.y);
+           if(treeLight.z>.0){
+             // Follow the accelerating length of wire at the lower tiers.
+             float h=clamp((3.42-wp.y)*.184,0.,1.);
+             float offset=treeLight.y-(.31+h*(1.87+.43*h));
+             float wave=1.-smoothstep(.0,.52,abs(offset));
+             glint+=treeLight.z*mix(.46,.116+.82*wave,treeLight.w);
+           }
+           float lux=(1.39+2.53*dark)*glint/(1.2+1.054*d2);
+           outgoingLight+=noel*(diffuseColor.rgb*(.16+.96*cosine)*vec3(1.1,.586,.204)*lux
+             +vec3(.016,.007,.003)*lux);
+           float sand=1.-smoothstep(-2.45,-1.44,wp.y);
+           outgoingLight+=noel*sand*vec3(1.,.574,.263)*diffuseColor.rgb*max(0.,lightField)*.412;
+         }
          vec3 rayDir=normalize(cameraPosition-wp);
          float f=dot(wp,rayDir);
          float dist=min(length(wp-cameraPosition),sqrt(max(0.,f*f+25.-dot(wp,wp)))-f);
          if(rayDir.y>.01)dist=min(dist,max(0.,(surface-wp.y)/rayDir.y));
          vec3 fogCol=pow(max(waterColor(wp.y),vec3(0.)),vec3(2.2));
-         float haze=1.-exp(-.011*dist*dist-.018*dist);
-         outgoingLight=mix(max(outgoingLight,vec3(0.)),fogCol,haze*.83);
-         outgoingLight+=vec3(.34,.85,1.)*beam(wp+rayDir*.45)*.0076*dist*falloff;
+         float haze=1.-exp(-(.011*dist*dist+.018*dist)*(1.-noel*.65));
+         outgoingLight=mix(max(outgoingLight,vec3(0.)),fogCol,haze*(.83-.44*noel));
+         outgoingLight+=vec3(.34,.85,1.)*beam(wp+rayDir*.45)*.0076*dist*falloff*(1.-.74*noel);
          outgoingLight=mix(outgoingLight,fogCol,defocus);
          #include <opaque_fragment>
       `);
@@ -322,6 +360,7 @@ export function ocean(scene,renderer){
   const {dark,dusk,rain,cloud,snow=0}=world;
   u.snow.value=snow;u.morning.value=world.morning||0;
   u.cycle.value.set(world.spring||0,world.autumn||0,world.winter||0);
+  u.noel.value=world.noel||0;
   u.dark.value=dark;u.dusk.value=dusk;u.rain.value=rain;u.cloud.value=cloud;
 
   sun.position.set(6.9-dusk*14,8.8-dusk*4.7-u.morning.value*2.31,2.4+dark*2);u.sunlight.value.copy(sun.position).normalize();
@@ -335,6 +374,14 @@ export function ocean(scene,renderer){
   hemi.color.set(0xdffaff).lerp(new THREE.Color(0xffedd6),dusk).lerp(new THREE.Color(0x729ed9),dark);
   hemi.intensity=.916+cloud*.29-dark*.32+snow*.282;
   fill.intensity=.768+dark*.462-cloud*.31;
+  const christmas=dark*u.noel.value;
+  if(christmas>.001){
+    sun.intensity+=christmas*1.61;
+    sun.color.lerp(new THREE.Color(0xffedcb),.88*christmas);
+    hemi.intensity+=.238*christmas;
+    hemi.color.lerp(new THREE.Color(0xaedffb),.72*christmas);
+    fill.intensity+=.72*christmas;
+  }
  }
  return {immerse,update,optics,setSky:flag=>u.procedural.value=+flag};
 }

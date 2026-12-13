@@ -25,9 +25,10 @@ const snaps=[];
          S.advance(1/30);
          const round=Math.round;
          const boxes={};
-         const selectors=['.brand>div:nth-child(2)','#compare','.climate','#hide','#sound','#full','#info','#tour','.help','#dock','.controls'];
+         const selectors=['.brand>div:nth-child(2)','.festiveTray','#compare','.climate','#hide','#sound','#full','#info','#tour','.help','#dock','.controls'];
          for(const sel of selectors){
            const node=document.querySelector(sel);
+           if(getComputedStyle(node).visibility==='hidden')continue;
            const {x,y,width,height}=node.getBoundingClientRect();
            if(width*height>1)boxes[sel]=[round(x),round(y),round(x+width),round(y+height)];
          }

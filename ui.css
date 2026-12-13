@@ -238,11 +238,11 @@ nav button,.infofoot button,#icons button{-webkit-backdrop-filter:none;backdrop-
 .volumeTitle{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:13px;letter-spacing:.03em}
 #amount{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
 #sound{-webkit-touch-callout:none;-webkit-user-select:none;touch-action:manipulation}
-#volume{appearance:none;background:transparent;border:0;width:100%;height:26px;margin:0;cursor:pointer;touch-action:none;accent-color:var(--accent)}
-#volume::-webkit-slider-runnable-track{border-radius:5px;background:linear-gradient(to right,var(--accent) var(--value),var(--line) var(--value));height:4px}
-#volume::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border:2px solid #fff;border-radius:50%;background:var(--accent);box-shadow:0 1px 4px #10436454}
-#volume::-moz-range-track{border-radius:5px;background:var(--line);height:4px}
-#volume::-moz-range-progress{background:var(--accent);height:4px}
+:is(#volume,#musicVolume,#songSeek){appearance:none;background:transparent;border:0;width:100%;height:26px;margin:0;cursor:pointer;touch-action:none;accent-color:var(--accent)}
+:is(#volume,#musicVolume,#songSeek)::-webkit-slider-runnable-track{border-radius:5px;background:linear-gradient(to right,var(--accent) var(--value),var(--line) var(--value));height:4px}
+:is(#volume,#musicVolume,#songSeek)::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border:2px solid #fff;border-radius:50%;background:var(--accent);box-shadow:0 1px 4px #10436454}
+:is(#volume,#musicVolume,#songSeek)::-moz-range-track{border-radius:5px;background:var(--line);height:4px}
+:is(#volume,#musicVolume,#songSeek)::-moz-range-progress{background:var(--accent);height:4px}
 #soundMood,#resetVolume{font-size:11px;letter-spacing:0;color:var(--sub)}
 #resetVolume{height:26px;width:auto;padding:0 7px;color:var(--accent)}
 @media(max-width:896px){
@@ -274,3 +274,176 @@ nav button,.infofoot button,#icons button{-webkit-backdrop-filter:none;backdrop-
 @media(max-height:335px){
  #choices button{height:36px}
 }
+
+/* A compact pair of controls for the seasonal scene and the record shelf. */
+.festiveTray{padding:3px;gap:1px;margin-left:6px}
+.festiveTray button{height:34px;gap:6px;padding:0 12px;font-size:13px;position:relative}
+.brand .festiveTray svg{width:17px;height:17px}
+.festiveTray button[aria-pressed=true]{color:#fff1d3;background:linear-gradient(150deg,#c3333e,#872034);box-shadow:inset 0 1px 0 #ffdd9763,0 2px 7px #57031933}
+.festiveTray i{margin:0 1px}
+.festiveTray:has([aria-pressed=true]) i{opacity:0}
+#theme[aria-pressed=true] svg{color:#ffe29f;fill:#ffdd9e1a}
+#music.linked::after{content:'';position:absolute;top:4px;right:5px;border-radius:50%;width:6px;height:6px;background:#f74e56;box-shadow:0 0 6px #ffc56fa1}
+#music[aria-expanded=true]{background:#d491441e;color:var(--accent)}
+body.christmas{background:#08182a}
+body.christmas.night{
+ --glass:rgba(8,29,48,.733);--ink:#fff2de;--sub:#cbdbde;
+ --accent:#ffd997;--rim:#ffdfab54;--line:#ffebc03d
+}
+body.christmas.night button:hover{background-color:#ffedbc21}
+body.christmas.night button:focus-visible{outline-color:#ffdf91}
+body.christmas .brand,body.christmas .help{color:#fff4da}
+body.christmas .brand>svg{color:#ffdfae}
+body.christmas.night #icons button.chosen,body.christmas.night #choices button.selected{background:#a8293fa1}
+body.christmas .pulse{background:#ffd384;box-shadow:0 0 0 4px #ecbb541e,0 0 9px #fcb941}
+body.christmas.night #compare [aria-pressed=true]{background:#e4aa6171;color:#ffefdb}
+body.christmas #load{background:radial-gradient(ellipse at 48% 68%,#104763,#09263f 44%,#020e20);color:#ffedca}
+body.christmas #load a{color:#efcc91}
+body.christmas #load .loader{border-color:#ffd69287;border-top-color:transparent}
+body.christmas .brand h1,body.christmas .brand b{text-shadow:0 2px 5px #060d19ab}
+#compare{margin-left:0}
+#radio{
+  position:absolute;top:62px;left:min(148px,calc(100vw - 425px));width:min(374px,calc(100vw - 24px));
+  max-height:calc(100dvh - 104px);padding:18px 18px 14px;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f9d39055 transparent;
+  pointer-events:auto;flex-direction:column;align-items:stretch;border-radius:25px;
+  background:radial-gradient(ellipse at 93% -16%,#5637429c,transparent 59%),linear-gradient(152deg,#0d2a3bf2,#071b2ded);
+  color:#fff1da;border:1px solid #ffdfa758;box-shadow:0 14px 60px #07132063,inset 0 1px 1px #ffe5c022;
+}
+#radio>*{flex:none}
+#radio{--accent:#ffdb94;--line:#ffefcd39}
+#radio button:focus-visible,#radio input:focus-visible{outline:2px solid #ffda87;outline-offset:2px}
+#radio button:hover{background-color:#ffedc216}
+.recordTitle,.tuning,#shelf button,#addCloud>div{display:flex;align-items:center}
+.recordTitle{justify-content:space-between;padding:0 1px 11px 5px}
+.recordTitle h2{letter-spacing:.14em;font-size:21px;margin:1px 0}
+.recordTitle small{font:600 9px/1.4 'Segoe UI',sans-serif;letter-spacing:.24em;color:#ebc989}
+#foldPlayer{width:32px;height:32px;border:1px solid #eed9b238}
+#foldPlayer svg{width:17px}
+#shelf{border-block:1px solid #e5d5ab31;padding:6px 0}
+#shelf button{width:100%;gap:11px;justify-content:flex-start;border-radius:14px;padding:8px 9px;text-align:left;min-height:53px}
+#shelf button[aria-pressed=true]{background:linear-gradient(115deg,#a53241c7,#ad4a3e40);color:#ffe6b2}
+#shelf button:active{transform:scale(.98)}
+.recordPlay{display:grid;place-items:center;flex:0 0 31px;height:31px;border-radius:50%;background:#ffecbd10;border:1px solid #fff0ce3b;color:#ffda96}
+.recordPlay svg{width:18px;height:18px}
+.recordInfo{min-width:0}
+.recordInfo>*{display:block}
+.recordInfo b{font:600 14px/1.45 'Segoe UI',system-ui,sans-serif;letter-spacing:.01em;white-space:normal;text-wrap:pretty}
+.recordInfo small,.duration{font-size:12px;color:#d7dedf}
+.duration{margin-left:auto;font-variant-numeric:tabular-nums}
+#music.linked.quiet::after{background:#ffdc9b;box-shadow:none}
+#onAir{background:white;position:relative;height:280px;width:100%;border-radius:13px;overflow:hidden;margin:11px auto 6px}
+#onAir iframe{position:absolute;top:0;left:0;border:0;display:block;max-width:none}
+#songLine,.musicFader{display:flex;align-items:center;gap:10px}
+#songLine{font-size:12px;color:#d0dde3;font-variant-numeric:tabular-nums;padding:8px 4px 0}
+#songLine span{flex:none;min-width:30px}
+#songLine span:last-child{text-align:right}
+#songLine input,.musicFader input{flex:1;min-width:0;width:auto}
+#songLine input:disabled,.musicFader input:disabled{opacity:.47;cursor:default}
+#songSeek::-webkit-slider-runnable-track{height:3px}
+#songSeek::-webkit-slider-thumb{width:11px;height:11px;margin-top:-4px;border-width:1.5px}
+.tuning{gap:3px;margin:2px 0 8px}
+.tuning button{min-width:35px;height:36px;padding:0 7px;gap:3px;font-size:12px}
+.tuning svg{width:17px;height:17px}
+#radio #playRecord{background:linear-gradient(140deg,#ffe9b7,#eebb72);color:#202934;box-shadow:0 2px 10px #020a1540;width:37px;height:37px}
+#radio #playRecord svg{height:19px;width:19px}
+#stopRecord{color:#dae3e7;margin-left:3px}
+#stopRecord svg{height:14px;width:14px}
+#cloudPage{color:#ffde9e;display:inline-flex;align-items:center;gap:1px;margin-left:auto;text-decoration:none;font-size:12px;padding:4px;white-space:nowrap}
+#cloudPage:hover{text-decoration:underline}
+#cloudPage svg{width:14px}
+#musicMixer{border-bottom:1px solid #e5d5ab33;padding:8px 4px 6px}
+#receiver:not([hidden])+#musicMixer{border-top:1px solid #e5d5ab33}
+#musicMixer label{font-size:13px;font-weight:600}
+#musicAmount{min-width:36px;color:#ffe0a3;font-variant-numeric:tabular-nums}
+#resetMusicVolume{margin-left:auto;padding:3px 6px;font-size:12px;color:#ebd6ae}
+#muteMusic{width:33px;height:33px;margin-left:-6px;color:#ffdc95}
+#muteMusic svg{width:18px;height:18px}
+.musicFader{gap:6px;padding:0 2px 0 0}
+#personal{margin:6px 3px 0}
+#personal summary{cursor:pointer;list-style:none;color:#f0d7ac;font-size:12px;line-height:30px}
+#personal summary::-webkit-details-marker{display:none}
+#personal summary::after{content:'＋';float:right;margin-right:5px;font-size:16px}
+#personal[open] summary::after{content:'−'}
+#addCloud{padding:0 1px 1px}
+#addCloud>div{background:#010c172e;border-radius:12px;border:1px solid #ffe8b938;padding:2px 4px 2px 0;margin-top:7px}
+#cloudLink{color:#fff4e2;border:none;flex:1;width:0;background:none;height:34px;padding:0 12px;font-size:13px;border-radius:10px;user-select:text}
+#cloudLink::placeholder{color:#9caeb8}
+#addCloud button{font-size:12px;color:#ffe2a9;background:#fff1c717;border-radius:9px;padding:6px 12px}
+#radioNote{font-size:11px;line-height:1.6;color:#b2c1cd;margin:3px 0 0 3px}
+@media(max-width:1098px){
+ .brand{gap:8px} .festiveTray{margin:0} .festiveTray button{padding:0 10px;font-size:12px}
+ .brand .festiveTray svg{width:15px}
+}
+@media(max-width:989px){
+ #compare{position:absolute;top:58px;left:0}body.christmas #compare{opacity:.75}body #compare:hover,body #compare:focus-within{opacity:1}
+ #radio{left:0}
+}
+@media(max-width:820px){
+ #theme span,#music span{display:none}
+ .festiveTray button{padding:0;width:34px;height:34px}
+ .brand .festiveTray svg{width:17px;height:17px}
+}
+@media(max-width:760px) and (min-height:571px),(max-width:724px) and (orientation:portrait){
+ .festiveTray{position:absolute;top:51px;left:0}
+ #music span,#theme span{display:inline}
+ .festiveTray button{width:auto;padding:0 9px;height:30px;gap:4px}
+ .brand .festiveTray svg{width:15px}
+ #compare{top:51px;left:auto;right:0;height:36px}
+ .following #compare{display:none}
+ #radio{top:95px;left:50%;transform:translateX(-50%);max-height:calc(100dvh - 142px - env(safe-area-inset-top))}
+}
+@media(max-width:990px) and (orientation:landscape) and (max-height:570px){
+ #compare{position:static}
+ #radio{top:50px;max-height:calc(100dvh - 72px)}
+}
+@media(max-width:855px) and (orientation:landscape) and (max-height:570px){
+ #compare{display:none}
+}
+@media(max-width:540px) and (max-height:570px) and (orientation:landscape){
+ .festiveTray{position:absolute;top:45px;left:0}
+ .following .festiveTray{visibility:hidden}
+}
+@media(max-width:377px){
+ #radio{padding:13px 12px}
+ .recordInfo b{font-size:12px}
+ #shelf button{gap:8px}
+ .festiveTray button{padding-inline:7px}
+}
+@media(max-width:346px){
+ .following .festiveTray{left:-5px}
+ .following #theme span,.following #music span{display:none}
+}
+@media(max-width:374px){
+ .tuning{gap:1px}
+ .tuning button{min-width:32px;padding-inline:5px}
+ #stopRecord{margin-left:0}
+ #cloudPage{font-size:11px;padding-inline:2px}
+}
+@media(max-height:690px){
+ #radio{padding-block:11px}
+ .recordTitle{padding-bottom:6px}
+ .recordTitle small{display:none}
+ .recordTitle h2{font-size:18px}
+ #shelf{padding-block:3px}
+ #shelf button{min-height:40px;padding-block:4px}
+ .recordInfo small,.duration{font-size:11px;line-height:1.3}
+ .recordInfo b{font-size:12px;line-height:1.38}
+ #songLine{padding-top:3px}
+ .tuning{margin:0 0 4px}
+ #musicMixer{padding-block:4px 1px}
+ #personal{margin-top:2px}
+ #radioNote{margin-top:0}
+}
+@media(orientation:portrait) and (max-height:610px){
+ #radio{max-height:calc(100dvh - 123px - env(safe-area-inset-top))}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #radio .recordTitle{position:sticky;top:-11px;z-index:2;background:#112638;border-radius:12px;padding:3px 7px}
+ #receiver{scroll-margin-top:48px}
+}
+
+#receiver.externalList .tuning{margin:12px 1px 7px;justify-content:space-between;flex-direction:row-reverse}
+.externalList #lastRecord,.externalList #nextRecord{display:none}
+.externalList #cloudPage{margin-left:0;gap:6px;background:#ffdb9e19;border:1px solid #ffebbf33;border-radius:12px;padding:9px 14px}
+.externalList #stopRecord{font-size:12px}

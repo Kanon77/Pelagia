@@ -10,7 +10,7 @@ const cues=JSON.parse(fs.readFileSync(track,'utf8'));
  p.on('pageerror',e=>errors.push(e.message.slice(0,510)));
  p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errors.push(m.text().slice(0,1328))});
  const now=Date.now();
- await p.goto(pathToFileURL(path.resolve(file)).href+'?inspect&film');
+ await p.goto(pathToFileURL(path.resolve(file)).href+'?inspect&film'+(path.basename(file)==='Pelagia.html'?'&theme=classic':''));
  await p.waitForFunction(()=>window.inspectSea?.manual(),null,{timeout:22000});
  const perf=await p.evaluate(ui=>{if(!ui)document.body.classList.add('clean');return {...inspectSea.perf,prebuilt:inspectSea.prebuilt}},ui==='true');
  console.log('launch',Date.now()-now,perf);
