@@ -26,6 +26,8 @@ node tools/server.mjs
 | `?theme=christmas` | 全年开启圣诞装饰，默认夜晚、初雪 |
 | `?theme=classic` | 全年从四季海景开场 |
 | `?tour=1` | 自动开始 38 秒巡游 |
+| `?theme=christmas#berry` | 跟随圣诞访客莓莓，观看她举起礼物 |
+| `?theme=christmas#octo` | 跟随桃桃，打开扇贝 |
 | `?time=dusk#octo` | 黄昏时跟随章鱼 |
 | `?weather=snow&season=winter#shark` | 初冬、初雪、跟随鲸鲨 |
 
@@ -49,7 +51,8 @@ node tools/site-test.cjs reports/live live
 - 修改交互体验时，编辑根目录的 HTML、CSS 或 JS。发布前执行 `npm test`。三份离线 HTML 可随时重新生成。
 - 修改作品页时，编辑 `tools/start.html`、`tools/start.cjs` 和 `tools/pages.cjs`，执行 `node tools/start.cjs showcase.html web`，把生成的 `showcase.html` 和源码一起提交。
 - 重新制作设定集后，执行 `node tools/pages.cjs`，把本地 `Pelagia-Atlas.html` 中的 35 张 WebP 图分离到 `assets/plates/`，同时更新 `atlas.html`。网页无需下载整本设定集才显示第一张图。
-- 网页视频来自本机的两支 1080p 成片。执行 `node tools/web-media.mjs ffmpeg blender/renders/web-export` 可在新目录生成两支 1600 × 900 的在线播放版、四季试听与分享预览图。检查后再更新 `assets/screening/` 下的同名文件。影片和四季试听都在点击播放时加载。
+- 巡游和毛绒短片来自本机的两支 1080p 成片。执行 `node tools/web-media.mjs ffmpeg blender/renders/web-export` 可在新目录生成两支 1600 × 900 的在线播放版、四季试听与分享预览图。检查后再更新 `assets/screening/` 下的同名文件。影片和四季试听都在点击播放时加载。
+- 《雪港的两份礼物》单独从 `Pelagia-Christmas-Friends.mp4` 转码。将画面缩至 1600 × 900、30 fps，以 H.264（CRF 25，目标峰值 3700 kbps）编码，保留原片的 AAC 立体声和署名，启用 `+faststart`。网站文件为 `assets/screening/presents.mp4`，展示图取自片中两只章鱼的近景。
 - 将验证过的文件推送到 `main` 后，仓库的 Actions 页面会显示 Pages 的部署状态。若迁移仓库，记得同步更新说明、社交预览图网址、分享网址、测试地址和 `assets/scan.png`。
 
 
@@ -63,7 +66,8 @@ node tools/site-test.cjs reports/live live
 | ocean.js、optics.js、shore.js、sky.js、sun.js、weather.js | 多阶段 WebGL 渲染、水面反射、玻璃、折射、日照、焦散、散景和天气 |
 | holiday.js、garland.js、snow-geometry.js、ribbon.js | 鹿角珊瑚圣诞树、海星点灯、金铃、丝带、针织帽与贝壳 |
 | sleigh.js、tools/noel | 雪港远景、两队雪橇的三维建模、动作图集和绘制 |
-| radio.js | 网易云单曲播放、独立音量、歌单链接解析和外链播放器 |
+| berry.js、presents.js | 圣诞小章鱼的蒙皮和挂饰、桃桃的贝壳、两次点选之间的动作过渡 |
+| radio.js、tools/noel/snowbox.py | 本地八音盒、网易云单曲播放、独立音量和歌单链接解析 |
 | director.js、acoustics.js | 巡游时间线、镜头缓动、随景季节和声音 A |
 | cache.js、assets/models.gz | 预制基础网格和遮光数据。不可用时可回退至生成器 |
 | blender/habitat.py、rigs.py、grooming.py | 建场、骨架动作、形态键、逐根短绒和贴附抽查 |
@@ -78,6 +82,7 @@ node tools/check.mjs
 node tools/flow.mjs
 node tools/archive-test.mjs
 node tools/holiday-test.mjs
+node tools/presents-test.mjs
 node tools/probe.mjs 1860 probe-60.json 60
 node tools/probe.mjs 1220 probe-90.json 90
 ```
@@ -161,12 +166,13 @@ node tools/qc.mjs Pelagia-Cycles.mp4 ffmpeg
 
 ## 雪港圣诞夜的制作
 
-`assets/noel` 中的两张雪港背景分别用于横屏与竖屏。雪橇、驯鹿及金铃的制作与音乐使用方式见[素材来源](assets/SOURCES.md)。`tools/holiday-browser.cjs` 在隔离环境里测试海星点按、拖动、旋转后拾取、暂停时的倒影、单曲播放和音量。测试拦截外链，用 12 秒的静音 WAV 验证真实媒体元素、暂停与定位，不需要账号或网络。实际播放需在页面里手动选曲试听。
+`assets/noel` 中的两张雪港背景分别用于横屏与竖屏。雪橇、驯鹿及金铃的制作与音乐使用方式见[素材来源](assets/SOURCES.md)。`tools/holiday-browser.cjs` 在隔离环境里测试海星点按、拖动、旋转后拾取、暂停时的倒影、单曲播放和音量。测试拦截外链，用 12 秒的静音 WAV 验证真实媒体元素、暂停与定位，不需要账号或网络。八音盒使用打包的真实音轨验证循环、拖动进度、音量和切换来源。
 
 下面的命令依次检查交互、从三维模型重建动作图集，以及用固定时步录制 24 秒的无界面画面。制作图集需要 Playwright、Edge 和 Sharp。录制使用 FFmpeg，不包含音乐，输出前缀需要是新文件名。
 
 ```powershell
 node tools/holiday-browser.cjs reports/christmas
+node tools/presents-browser.cjs reports/friends
 node tools/noel/stage.cjs deer atlas 64
 node tools/noel/stage.cjs sleigh atlas 64
 node tools/build.mjs
@@ -184,4 +190,27 @@ New-Item -ItemType Directory -Force -Path reports/christmas | Out-Null
 node tools/film.cjs reports/christmas/star ffmpeg 60 12.5 1920 1080 Pelagia-Christmas.html tools/noel/starlight.json 17
 node tools/mix.mjs reports/christmas/star.json reports/christmas/star.wav 0.22
 ffmpeg -n -i reports/christmas/star.mp4 -i reports/christmas/star.wav -c:v copy -af "pan=stereo|c0=c0|c1=c0" -c:a aac -b:a 192k -movflags +faststart reports/christmas/Pelagia-Starlight.mp4
+```
+
+### 两份礼物
+
+四季海景保留 17 位常住居民。圣诞模式再加入一只粉色章鱼。腕足根据沙床高度调整关节角度，四件礼物的骨骼跟随各自掌心。靠近腕足的海草会弯曲。桃桃的贝壳有两片共用铰链的壳瓣，打开时可看到内层珠母色和珍珠。动作独立计时，暂停游动后仍可触发。
+
+仓库提供渲染好的 `assets/noel/snowbox.m4a`。如需改变音乐速度、和弦或音色，编辑 `tools/noel/snowbox.py`，使用 Python 3、NumPy 与 FFmpeg 重新合成后再打包。只运行网页无需安装这些音频工具。
+
+```powershell
+python tools/noel/snowbox.py
+node tools/build.mjs
+node tools/presents-browser.cjs reports/friends
+node tools/film.cjs reports/friends/presents ffmpeg 60 17.5 1920 1080 Pelagia-Christmas.html tools/noel/presents.json 17
+node tools/mix.mjs reports/friends/presents.json reports/friends/presents.wav 0.18
+```
+
+最后两条命令分别生成无声的实景短片和跟随镜头的海浪音轨。使用 `assets/noel/snowbox.m4a` 的前 17.5 秒配乐，片尾在第 15.16 秒开始淡出。
+
+将两条音轨和实景画面合成预览。在输出目录已经有同名文件时，先给新片取另一个名字。
+
+```powershell
+ffmpeg -n -i reports/friends/presents.mp4 -i reports/friends/presents.wav -i assets/noel/snowbox.m4a -filter_complex "[1:a]pan=stereo|c0=c0|c1=c0,volume=2.26[shore];[2:a]aresample=48000,volume=0.6,atrim=0:17.5,afade=t=out:st=15.16:d=2.34[music];[shore][music]amix=inputs=2:duration=first:normalize=0,afade=t=out:st=17.1:d=0.4[final]" -map 0:v:0 -map "[final]" -c:v copy -c:a aac -b:a 192k -movflags +faststart Pelagia-Christmas-Friends.mp4
+node tools/qc.mjs Pelagia-Christmas-Friends.mp4 ffmpeg reports/friends/presents.json reports/friends/presents.qc.json
 ```

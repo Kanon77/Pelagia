@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {preload,useLighting} from './cache.js';
-import {school,species,deltaAngle} from './life.js';
+import {school,species as regular,visitors,deltaAngle} from './life.js';
+import {present,advancePresent,clearPresent} from './presents.js';
 import {ocean} from './ocean.js';
 import {createReef} from './reef.js';
 import {timeline,lensAt,duration} from './director.js';
@@ -14,7 +15,7 @@ const hosted=location.protocol==='https:'||location.protocol==='http:';
 if(hosted&&query.has('pure'))window.PURE_CODE=true;
 const calendar=new Date(),festiveMonth=calendar.getMonth()===11||(calendar.getMonth()===0&&calendar.getDate()<=6);
 const pinned=query.get('theme');
-let festive=pinned==='christmas'||(!pinned&&!window.PURE_CODE&&(window.CHRISTMAS||festiveMonth));
+let festive=pinned==='christmas'||(!pinned&&location.hash==='#berry')||(!pinned&&!window.PURE_CODE&&(window.CHRISTMAS||festiveMonth));
 document.body.classList.toggle('christmas',festive);
 if(festive)document.getElementById('loadTitle').textContent='正在点亮雪港';
 const loadingModels=preload();
@@ -24,6 +25,7 @@ function mark(stage){const current=performance.now();perf[stage]=+(current-check
 const $=id=>document.getElementById(id);
 const canvas=$('ocean');
 const svg={
+ present:'<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C10 2 6 1 6 4c0 2 2 3 6 3s6-1 6-3c0-3-4-2-6 3Z"/>',
  tree:'<path d="M12 2 6 9h3l-5 6h4l-5 5h18l-5-5h4l-5-6h3Z"/><path d="M12 20v2"/>',
  auto:'<path d="M4 8a8.5 8.5 0 0 1 15-1l1 2M20 5v4h-4M20 16a8.5 8.5 0 0 1-15 1l-1-2M4 19v-4h4"/><path d="M12 9v6m-3-3h6"/>',
  spring:'<path d="M12 21v-7C12 8 15 4 22 4c0 6-3 10-10 10zm0 2C6 16 3 13 2 8c7 0 10 3 10 8Z"/>',
@@ -94,9 +96,16 @@ function warmUp(){
  renderer.setRenderTarget(null);
 }
 warmUp();
-mark('reef');const {animals,step}=school(scene,reef,festive);useLighting(reef,animals);mark('wildlife');
-const kinds=Object.keys(species);
-const names={shark:'鲸鲨',clown:'小丑鱼',turtle:'海龟',tang:'黄刺尾鱼',jelly:'水母',ray:'蝠鲼',octo:'章鱼'};
+mark('reef');const {animals,step,invite,poseFriends,residents}=school(scene,reef,festive);
+const peach=animals.find(a=>a.kind==='octo');
+let berry=festive?invite():undefined;
+const octopuses=berry?[peach,berry]:[peach];
+useLighting(reef,animals);mark('wildlife');
+const species={...regular,...visitors};
+const kinds=Object.keys(festive?species:regular);
+const octopus=a=>a&&(a===berry||a===peach);
+const canOffer=a=>festive&&octopus(a);
+const names={shark:'鲸鲨',clown:'小丑鱼',turtle:'海龟',tang:'黄刺尾鱼',jelly:'水母',ray:'蝠鲼',octo:'章鱼',berry:'莓莓'};
 let chosen=null,paused=false,t=0,yaw=0,pitch=.217,distance=17.6,az=0,el=.217,scale=1,offset=0,yoff=0;
 const center=new THREE.Vector3(),zero=new THREE.Vector3();
 const world={noel:+festive,dark:0,dusk:0,cloud:0,rain:0,snow:0,morning:0,spring:0,autumn:0,winter:0},target={...world};
@@ -167,10 +176,31 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.climate,#choi
 let clearFur=null;
 let transit=null,autoPivot=null;
 function manualOrbit(){autoPivot=null}
+function greet(a,delay=0){
+ if(!canOffer(a))return;
+ present(a,delay,reduceMotion);
+ invalidate()
+}
+function actionLabel(){
+ const offer=$('offer');
+ offer.hidden=!canOffer(chosen);
+ if(offer.hidden)return;
+ const label=chosen===berry?'举礼物':'开贝壳';
+ offer.innerHTML=icon('present')+label;
+ offer.title=offer.ariaLabel=chosen===berry?'让莓莓举起礼物':'让桃桃打开贝壳';
+ $('bio').textContent=chosen===berry?species.berry[3]:'桃桃正在用吸盘托着一只扇贝。轻点它，看看贝壳里藏着什么。';
+}
+$('offer').onclick=()=>greet(chosen);
 function focus(a,span){
+ if(canOffer(a)&&!cruise){
+   const repeat=chosen===a;
+   const wait=repeat||reduceMotion?0:Math.max(.18,(span??(chosen?2.08:1.52))-.64);
+   greet(a,wait);
+   if(repeat)return;
+ }
  if((a||null)!==chosen){
    const descent=chosen&&a?1.268:1.52;
-   const seabed=festive&&chosen&&(chosen.kind==='octo'||a?.kind==='octo');
+   const seabed=festive&&chosen&&(octopus(chosen)||octopus(a));
    transit={age:0,span:span??(reduceMotion?.28:seabed?2.08:descent),start:center.clone(),depart:a?null:chosen,goal:(a?a.pos:zero).clone(),distance,offset,yoff,pitch,gate,macro:closeView};
  }
  if(chosen!==a){
@@ -188,12 +218,13 @@ function focus(a,span){
  const [name,type,motion,bio,habitat,food]=species[a.kind];
  $('number').textContent='· '+motion;
  $('who').innerHTML=name+'<small>'+type+'</small>';$('bio').textContent=bio;
- $('habitat').textContent=habitat;$('food').textContent=food;
+ $('habitat').textContent=habitat;$('food').textContent=food;actionLabel();
  const from=deltaAngle(yaw+a.heading);
  az=a.kind==='jelly'?from:(Math.abs(from)<PI/2?.478:PI-.478);
  if(a.kind==='ray'){az=Math.abs(from)<PI/2?1.102:PI-1.102;el=.734}
  if(a.kind==='turtle'){el=.507;az=Math.abs(from)<PI/2?.639:PI-.639}
- if(a.kind==='octo'){az=festive?.048:.2;el=.38}
+ if(a===peach){az=festive?.048:.2;el=festive?.304:.38}
+ if(a===berry){az=.02;el=.347}
  if(a.kind==='jelly')az=deltaAngle(yaw);
  if(a.kind==='clown'||a.kind==='tang')az=deltaAngle(az-a.heading);
  autoPivot=null;
@@ -329,16 +360,16 @@ $('sound').addEventListener('contextmenu',e=>{if(on)e.preventDefault()});
 $('volume').oninput=e=>updateVolume(+e.target.value/100);
 $('resetVolume').onclick=()=>updateVolume(defaultVolume);
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitMeshes=[];
-for(const a of animals)a.pivot.traverse(m=>{if(m.isMesh)hitMeshes.push(m)});
+for(const a of animals)a.pivot.traverse(m=>{if(m.isMesh&&m.userData.body)hitMeshes.push(m)});
 function pick(x,y){
  ndc.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(ndc,cam);
  ray.near=cam.near;
- const hit=ray.intersectObjects(hitMeshes.filter(m=>m.visible&&m.userData.body.pivot.visible),false)[0];
+ const hit=ray.intersectObjects(hitMeshes.filter(m=>m.visible&&m.userData.body.pivot.visible&&(!m.userData.holiday||festive)&&(m.userData.body!==berry||festive)),false)[0];
  if(hit)return hit.object.userData.body;
  const p=new THREE.Vector3();
  let nearest,dist=Infinity;
  for(const a of animals){
-  if(!a.pivot.visible)continue;p.copy(a.pos).project(cam);if(p.z>1||p.z< -1)continue;
+  if(!a.pivot.visible||(!festive&&a===berry))continue;p.copy(a.pos).project(cam);if(p.z>1||p.z< -1)continue;
   const d=Math.hypot((p.x-ndc.x)*innerWidth/2,(p.y-ndc.y)*innerHeight/2);
   if(d<min(dist,17)){dist=d;nearest=a}
  }
@@ -417,7 +448,7 @@ canvas.onpointermove=e=>{
   }
   const body=pick(x,y);
   canvas.style.cursor=body?'pointer':'grab';$('tip').hidden=!body;
-  if(body){$('tip').textContent=species[body.kind][0]+' · '+names[body.kind];$('tip').style.left=min(innerWidth-140,x+15)+'px';$('tip').style.top=min(innerHeight-44,y+15)+'px'}
+  if(body){$('tip').textContent=species[body.kind][0]+' · '+(canOffer(body)?(body===berry?'举起礼物':'打开贝壳'):names[body.kind]);$('tip').style.left=min(innerWidth-140,x+15)+'px';$('tip').style.top=min(innerHeight-44,y+15)+'px'}
  }
 };
 canvas.onpointerup=e=>{
@@ -458,23 +489,27 @@ window.addEventListener('keydown',e=>{
 });
 
 // Portraits use the same animated meshes and camera as the underwater view.
-function portraits(){
+function portraits(list=kinds){
  renderer.setSize(180,140,false);
  const studio=new THREE.Scene(),lens=new THREE.OrthographicCamera(-.65,.65,.505,-.505,.1,9);
  const key=new THREE.DirectionalLight(0xfff9e9,2.4);key.position.set(-2,4,3);
  studio.add(key,new THREE.HemisphereLight(0xffffff,0xc0e2f5,1.98));
- for(const k of kinds){
-  const a=animals.find(q=>q.kind===k),model=a.pivot,s=model.scale.x,pt=model.position.clone();
-  model.position.set(0,0,0);model.scale.setScalar(k==='jelly'?.87:k==='octo'?.98:1.13);
-  studio.add(model);lens.position.set(k==='ray'||k==='octo'?2.66:.83,k==='ray'?3.69:k==='turtle'?1.92:.51,3);lens.lookAt(zero);
+ for(const k of list){
+  const a=animals.find(q=>q.kind===k),model=a.pivot,s=model.scale.x,pt=model.position.clone(),visible=model.visible;
+  model.visible=true;
+  model.position.set(0,0,0);model.scale.setScalar(k==='jelly'?.87:k==='octo'?.98:k==='berry'?.746:1.13);
+  studio.add(model);lens.position.set(k==='ray'||k==='octo'?2.66:.83,k==='ray'?3.69:k==='turtle'?1.92:.51,3);
+  if(k==='berry')lens.position.set(3.8,1.31,.46);
+  lens.lookAt(zero);
   a.model.animate(1,.9);renderer.render(studio,lens);
-  const el=document.createElement('button');el.dataset.kind=k;el.title='跟随'+species[k][1];el.setAttribute('aria-label',el.title);
+  const el=document.createElement('button');el.dataset.kind=k;el.title=k==='berry'?'跟随莓莓，举起礼物':'跟随'+species[k][1];el.setAttribute('aria-label',el.title);
   el.innerHTML='<img draggable="false" alt="" src="'+canvas.toDataURL()+'">'+names[k];el.onclick=()=>pickKind(k);
   $('icons').append(el);
-  model.position.copy(pt);model.scale.setScalar(s);scene.add(model);
+  model.position.copy(pt);model.scale.setScalar(s);model.visible=visible;scene.add(model);
  }
 }
 portraits();mark('portraits');
+let berryIcon=$('icons').querySelector('[data-kind=berry]');
 let discardWarmup=primeCoats(animals);
 for(const a of animals)sea.immerse(a.pivot);
 warmUp();mark('skin programs');
@@ -502,7 +537,21 @@ function markChristmas(){
  $('theme').ariaLabel=$('theme').title;
  document.body.classList.toggle('christmas',festive);
  target.noel=+festive;
- if(!festive)festival.stopLights();
+ if(festive){
+   if(!berry){
+     // Build the seasonal rig once, the first time this tab visits Snow Harbour.
+     berry=invite();octopuses.push(berry);kinds.push('berry');
+     portraits(['berry']);berryIcon=$('icons').lastElementChild;
+     sea.immerse(berry.pivot);
+   }else if(!berryIcon.isConnected){
+     $('icons').append(berryIcon);kinds.push('berry');
+   }
+ }else{
+   festival.stopLights();for(const a of octopuses)clearPresent(a);
+   if(chosen===berry)focus(null);
+   if(berryIcon?.isConnected){berryIcon.remove();kinds.splice(kinds.indexOf('berry'),1)}
+ }
+ if(chosen===peach){$('bio').textContent=species.octo[3];actionLabel()}
  if(festive){
    festival.install(t);
    for(const a of animals)a.pivot.traverse(m=>{
@@ -537,7 +586,7 @@ document.addEventListener('visibilitychange',()=>{
 for(const e of ['pointerdown','pointerup','wheel','click','keydown','resize','fullscreenchange']){
  window.addEventListener(e,invalidate,{passive:true,capture:true});
 }
-const isStill=()=>paused&&(!!cruise||(!festival.lighting&&!transit&&Math.abs(lastChange)<.00042));
+const isStill=()=>paused&&(!!cruise||(!festival.lighting&&!berry?.greeting&&!peach.greeting&&!transit&&Math.abs(lastChange)<.00042));
 function frame(now,interval=0,draw=true){
  task=0;
  let elapsed=interval||(last?(now-last)*.001:.016);
@@ -545,12 +594,14 @@ function frame(now,interval=0,draw=true){
  let dt=min(.078,Math.max(.00001,elapsed));
  direct(dt);
  if(cruise&&paused)dt=0;
+ for(const a of octopuses){
+   advancePresent(a,dt);
+   a.presentation=(a.presentation||0)+((chosen===a?1:0)-(a.presentation||0))*(1.-exp(-dt*2.52));
+ }
  if(!paused){
-  const octo=animals.at(-1);
-   octo.presentation=((octo.presentation||0)+((chosen===octo?1:0)-(octo.presentation||0))*(1.-exp(-dt*2.52)));
-   const sub=Math.ceil(dt/.017);
+  const sub=Math.ceil(dt/.017);
   for(let i=0;i<sub;i++){t+=dt/sub;step(dt/sub,t,world)}
-  reef.animate(t,animals,world);
+  reef.animate(t,world.noel>.006?animals:residents,world);
   // Waves originate under the highest fin or bell rather than the pivot.
   for(const a of animals){
     const top=a.pos.y+a.top;
@@ -561,6 +612,10 @@ function frame(now,interval=0,draw=true){
     sea.optics.wake(a.pos.x+cap.d.x,a.pos.z+cap.d.z,t,force);
     a.wakeTime=t;
   }
+ }
+ if(paused&&world.noel>.00001){
+   poseFriends(world.noel,t);
+   reef.animate(t,animals,world);
  }
  if(!lowDetail&&!offlineCapture&&t>1&&!paused)slow=elapsed>.047?slow+1:max(0,slow-.47);
  if(!lowDetail&&slow>28){lowDetail=true;resize()}
@@ -579,13 +634,17 @@ function frame(now,interval=0,draw=true){
  const panel=chosen&&!minimal?$('info').getBoundingClientRect():null;
  const margin=panel&&!portrait?panel.right+10:0;
  const mobileTop=panel&&portrait?Math.min(panel.top-10,innerWidth<=760?106:86):0;
- const screenSide=-.5*margin;
- const screenTop=chosen?(panel&&portrait?.5*(innerHeight-panel.top-mobileTop):innerHeight*(short&&!minimal?.009:.026)):innerHeight*(festive?(minimal?.009:short?.005:.026):minimal?.046:short?.011:.056);
- const lengthFactor=chosen?(chosen.kind==='jelly'?2.36:chosen.kind==='octo'?2.19:chosen.kind==='ray'?1.746:1.714):1;
+ const extra=chosen===peach&&festive&&portrait?.031*innerWidth*cos(az):0;
+ const screenSide=-.5*margin+extra;
+ // Aim slightly higher so a fully opened scallop clears the top edge.
+ const lift=chosen===peach&&festive?(panel&&portrait?.011:short&&!minimal?.012:.042):0;
+ const screenTop=chosen?(panel&&portrait?.5*(innerHeight-panel.top-mobileTop):innerHeight*(short&&!minimal?.009:.026))-lift*innerHeight:
+   innerHeight*(festive?(minimal?.009:short?.005:.026):minimal?.046:short?.011:.056);
+ const lengthFactor=chosen?(chosen.kind==='jelly'?2.36:chosen===berry?2.33:chosen.kind==='octo'?(festive?2.284:2.19):chosen.kind==='ray'?1.746:1.714):1;
  const widthRatio=innerHeight/max(100,innerWidth-margin);
  const heightRatio=panel&&portrait?innerHeight/max(80,panel.top-mobileTop):1;
- const room=minimal?1.85:portrait?1.72:short?1.88:1.86;
- const stature=chosen?.kind==='jelly'?1.87:chosen?.kind==='octo'?1.51:chosen?.kind==='ray'?1.32:1.12;
+ const room=chosen===berry?2.648:chosen===peach&&festive?2.634:minimal?1.85:portrait?1.72:short?1.88:1.86;
+ const stature=chosen?.kind==='jelly'?1.87:chosen===berry?1.67:chosen===peach&&festive?1.694:chosen?.kind==='octo'?1.51:chosen?.kind==='ray'?1.32:1.12;
  // Wider vertical gate for a tall screen. Backing a portrait camera
  // far outside the sphere would put the surface between it and the face.
  let required=chosen?max(lengthFactor,room*widthRatio,stature*heightRatio):1;
@@ -635,7 +694,7 @@ function frame(now,interval=0,draw=true){
  }
  if(clearFur&&!chosen&&closeView<.68){clearFur();clearFur=null}
  if(chosen&&clearFur?.waiting()&&(!cruise||!paused)){
-   const budget=offlineCapture?Infinity:clamp(dt*215.,1.65,5.8);
+   const budget=offlineCapture?Infinity:clamp(dt*204.,1.65,dt>.041?8.4:5.8);
    if(clearFur.update(budget))sea.immerse(chosen.pivot);
    else lastChange=1;
  }
@@ -657,6 +716,7 @@ function frame(now,interval=0,draw=true){
  cam.near=.039;
  cam.fov=360/PI*Math.atan(Math.tan(42*PI/360)*gate);
  for(const a of animals){
+  if(a===berry&&world.noel<.001){a.pivot.visible=false;continue}
   let vis=1,haze=0;
   if(subject&&a!==subject&&framing>.12&&closeView>.396){
     delta.subVectors(a.pos,center);
@@ -673,12 +733,13 @@ function frame(now,interval=0,draw=true){
   }
   if(vis<1)vis=blend(1,vis,THREE.MathUtils.smoothstep(closeView,.396,.852));
   a.vis??=1;a.vis+=(vis-a.vis)*(1.-exp(-dt*8.7));
-  a.pivot.visible=a.vis>.002;
+  const opacity=a.vis*(a===berry?THREE.MathUtils.smoothstep(world.noel,.02,.69):1);
+  a.pivot.visible=opacity>.002;
   a.haze??=0;a.haze+=(haze-a.haze)*(1.-exp(-dt*7.1));
   a.pivot.traverse(o=>{
     const u=o.userData;
     if(!u.filmFade)return;
-    u.filmFade.value=a.vis;
+    u.filmFade.value=opacity;
     u.inFocus.value=+(a===subject);
     u.defocus.value=a.haze;
     if(a.kind==='jelly'){
@@ -708,6 +769,7 @@ if(inspecting)window.inspectSea={perf,festival,get festive(){return festive},pre
   get camera(){return {yaw,pitch,el,az,scale,distance,offset,yoff,closeView}},get lowDetail(){return lowDetail},
   manual(){return offlineCapture},
   lightStar(){if(festive)festival.lightStar()},
+  greet(){greet(chosen)},
   get touring(){return !!cruise},tour(flag=true){flag?startTour():endTour()},
   clean:flag=>clean(flag),
   choose(kind,span){pickKind(kind,span);invalidate()},

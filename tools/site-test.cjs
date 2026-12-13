@@ -22,6 +22,7 @@ const check=(name,passed)=>{assert.ok(passed,name);log.checks.push(name)};
      const p=tab=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},
         isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',deviceScaleFactor:mobile?2:1});
      p.setDefaultTimeout(live?48000:14000);
+     p.on('console',m=>{if(m.text().startsWith('Using procedural patterns'))console.log('Model fallback',m.text().slice(0,220))});
      p.on('pageerror',e=>log.errors.push(e.message.slice(0,250)));
      p.on('request',r=>{if(/^https?:/.test(r.url()))log.requests.push(r.url())});
      p.on('response',r=>{if(r.status()>=400)log.errors.push(r.status()+' '+r.url())});
@@ -51,8 +52,15 @@ const check=(name,passed)=>{assert.ok(passed,name);log.checks.push(name)};
    check('Exit removes animal from URL',new URL(p.url()).hash==='');
    await p.locator('.home-link').click();await p.waitForURL(host+'showcase.html');
    await p.waitForFunction(()=>[...document.images].filter(im=>!im.closest('dialog')).every(im=>im.naturalWidth>100));
-   check('Two video choices, no eager video requests',await p.locator('.movie').count()===2&&!log.requests.some(r=>r.endsWith('.mp4')));
-   check('Seven direct links',await p.locator('.animals a').evaluateAll(nodes=>nodes.length===7&&nodes.every(n=>new URL(n.href).pathname==='/Pelagia/'&&n.hash.length>1)));
+   check('Three video choices, no eager video requests',await p.locator('.movie').count()===3&&!log.requests.some(r=>r.endsWith('.mp4')));
+   check('Eight direct links',await p.locator('.animals a').evaluateAll(nodes=>nodes.length===8&&nodes.every(n=>new URL(n.href).pathname==='/Pelagia/'&&n.hash.length>1)));
+   for(const key of ['berry','octo']){
+     const friend=p.locator('.animals a[href$="#'+key+'"]');
+     check('Christmas portrait '+key,await friend.evaluate(node=>new URL(node.href).searchParams.get('theme')==='christmas'));
+   }
+   await p.locator('.animals img[src$="/berry.webp"]').scrollIntoViewIfNeeded();
+   await p.waitForFunction(()=>Array.from(document.querySelectorAll('.animals img,.movie img')).every(m=>m.naturalWidth>0));
+   await shot('friends');
    for(const [width,height] of [[320,568],[390,844],[760,885],[1024,768],[1440,900]]){
      await p.setViewportSize({width,height});
      check('Showcase '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('.hero').getBoundingClientRect().top>document.querySelector('nav').getBoundingClientRect().bottom-2));
@@ -65,10 +73,10 @@ const check=(name,passed)=>{assert.ok(passed,name);log.checks.push(name)};
    await p.locator('[data-second="16"]').click();
    await p.waitForFunction(()=>{const a=document.querySelector('audio');return a.currentTime>16&&a.currentTime<23&&!a.paused});
    check('Season seek',await p.locator('audio').evaluate(a=>Math.abs(a.duration-32)<.06));
-   for(const i of [0,1]){
+   for(const i of [0,1,2]){
      await p.locator('.movie').nth(i).click();await p.waitForFunction(()=>document.querySelector('video').currentTime>.18);
      const v=await p.locator('video').evaluate(n=>[n.videoWidth,n.videoHeight,n.duration,document.querySelector('audio').paused]);
-     check('Video '+i,v[0]===1600&&v[1]===900&&Math.abs(v[2]-[38,12][i])<.05&&v[3]);
+     check('Video '+i,v[0]===1600&&v[1]===900&&Math.abs(v[2]-[38,12,17.5][i])<.05&&v[3]);
      await shot('video'+i);await p.keyboard.press('Escape');
    }
    await p.locator('#residents .heading a').click();await p.waitForURL(host+'atlas.html');
@@ -87,7 +95,20 @@ const check=(name,passed)=>{assert.ok(passed,name);log.checks.push(name)};
    }
    await shot('atlas');await p.locator('#follow').click();await ready();
    check('Book to live jelly',await p.locator('#who').textContent().then(t=>t.includes('云朵')));
-   p=await page(true);const start=log.requests.length;
+   p=await page(true);
+   const localStart=log.requests.length;
+   await go('?theme=christmas#berry');await ready();
+   check('Visitor deep link',await p.locator('#who').textContent().then(t=>t.includes('莓莓'))&&await p.locator('#offer').isVisible());
+   check('No song preload',!log.requests.slice(localStart).some(u=>u.includes('snowbox.m4a')));
+   await p.locator('#offer').tap();await shot('berry');
+   await p.locator('#music').tap();await p.locator('#shelf button').first().tap();
+   await p.waitForFunction(()=>document.querySelector('#nowPlaying')?.currentTime>.1);
+   check('Instrumental served from project path',await p.locator('#nowPlaying').evaluate((n,host)=>n.loop&&n.src===host+'assets/noel/snowbox.m4a'&&Math.abs(n.duration-83)<.18,host));
+   check('No third-party music request',!log.requests.slice(localStart).some(r=>r.includes('music.163.com')));
+   await p.locator('#stopRecord').tap();await p.locator('#foldPlayer').tap();
+   await p.locator('#theme').tap();
+   check('Visitor leaves the URL with Christmas',new URL(p.url()).hash===''&&new URL(p.url()).searchParams.get('theme')==='classic'&&await p.locator('[data-kind=berry]').count()===0);
+   const start=log.requests.length;
    await go('?pure=1#turtle');await ready();
    check('Mobile procedural edition',await p.locator('#compare').isHidden()&&!(log.requests.slice(start).some(u=>/models\.gz|lagoon\.jpg/.test(u))));
    await p.waitForTimeout(920);await shot('phone');

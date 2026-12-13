@@ -22,6 +22,7 @@ const features={
        ...twin(-.043,.007,.408,.099),...twin(-.11,.007,.48,.053),
        [-.254,0,0,.067],[-.39,0,0,.05],[-.492,0,0,.035]],
  jelly:[[0,.228,0,.274],[0,-.256,0,.233,1],[.029,-.405,0,.143,1]],
+ berry:[[0,.074,0,.228],[0,.284,-.02,.153]],
  octo:[[-.023,.18,0,.264]],
  clown:[[.334,0,0,.146],[-.356,0,0,.143]],
  tang:[[.315,.015,0,.157],[-.36,.011,0,.151]]
@@ -149,7 +150,7 @@ function branch(a,bed,dt){
  }
  if(penetration>0){p.x+=px*penetration;p.z+=pz*penetration;p.y+=penetration}
 }
-export function resolveContacts(animals,rocks,bed,dt){
+export function resolveContacts(animals,rocks,bed,dt,dressed=0){
  for(let j=0;j<animals.length;j++){
    for(let k=0;k<j;k++)yieldWay(animals[j],animals[k],dt);
  }
@@ -164,9 +165,13 @@ export function resolveContacts(animals,rocks,bed,dt){
          if(d2<limit*limit&&d2>1e-10)p.addScaledVector(delta,limit/sqrt(d2)-1);
        }
      }
-     if(kind==='octo'){
-       p.x=THREE.MathUtils.clamp(p.x,-.347,.073);
-       p.z=THREE.MathUtils.clamp(p.z,1.48,2.357);
+     if(kind==='berry'){
+       p.x=THREE.MathUtils.clamp(p.x,-1.413+.488*dressed,-1.273+.568*dressed);
+       p.z=THREE.MathUtils.clamp(p.z,1.927,2.186);
+       p.y=max(p.y,bed(p.x,p.z)+.326*size);
+     }else if(kind==='octo'){
+       p.x=THREE.MathUtils.clamp(p.x,-.347+.914*dressed,.073+.83*dressed);
+       p.z=THREE.MathUtils.clamp(p.z,1.48+.387*dressed,2.357+.076*dressed);
        p.y=max(p.y,-2.839,bed(p.x,p.z)+.309*size);
      }else{
        let floor=-2.98+r*.97;

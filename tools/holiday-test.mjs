@@ -6,7 +6,9 @@ import {school} from '../life.js';
 import {createReef} from '../reef.js';
 import {parseCloudLink,recordShelf} from '../radio.js';
 
-assert.equal(new Set(recordShelf.map(row=>row.id)).size,3);
+assert.equal(recordShelf[0].local,'assets/noel/snowbox.m4a');
+assert.equal(recordShelf[0].time,'1:23');
+assert.equal(new Set(recordShelf.filter(row=>!row.local).map(row=>row.id)).size,3);
 assert.deepEqual(parseCloudLink('分享 https://music.163.com/#/song?id=36731197&uid=9'),{kind:'song',id:'36731197'});
 assert.deepEqual(parseCloudLink('https://y.music.163.com/m/playlist?id=7654321'),{kind:'playlist',id:'7654321'});
 assert.deepEqual(parseCloudLink('12345'),{kind:'playlist',id:'12345'});

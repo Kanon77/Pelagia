@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {Batch,V,PI,TAU,sin,cos,pow,max,min,sqrt,lerp,abs,pigment,random,path} from './snow-geometry.js';
 import {lampCount,starCenter,treeLights} from './garland.js';
 import {ribbon} from './ribbon.js';
+import {makeShell} from './presents.js';
 import {harbour} from './sleigh.js';
 
 const cx=1.24,cz=-1.24,crown=3.43,base=-2.46;
@@ -125,34 +126,6 @@ function knitCap(){
  mesh.position.set(.207,.148,0);mesh.rotation.z=-.021;
  return mesh
 }
-function seashell(){
- const shell=new Batch(),chalk=0xffe5b3,red=0xd3031d;
- // A fluted fan with a raised porcelain hinge, two sides and a tied bow.
- for(const side of [-1,1]){
-   const fan=(r,a)=>{
-     const u=(a-.5)*2.38,d=r*(.298+.006*cos(22*PI*a));
-     const k=sin(PI*r)**.61;
-     return V(d*sin(u)*.746,d*cos(u)+.018,side*(.011+k*(.049+.01*cos(22*PI*a))*(1.-.34*sin(u)**2)))
-   };
-   shell.patch(26,100,(r,a)=>{
-     const frost=cos(a*PI*22);
-     return [fan(r,a),pigment(0xdb8146,chalk,.42+.3*r+.21*frost),.86+.1*frost,.268]
-   },false);
-   for(let j=0;j<=11;j++)shell.branch(Array.from({length:7},(_,k)=>fan(.938*k/6+.06,j/11)),.0037,chalk,9,5,.36)
- }
- shell.ell(V(0,.028,0),.07,.036,.028,0xffb277,0,7,17,.12);
- const bow=V(0,.139,.079);
- shell.branch([[-.173,.135,0],[-.107,.137,.047],[0,.14,.073],[.108,.138,.049],[.173,.135,0]],.0117,red,24,7,.187);
- shell.branch([[0,.01,.012],[0,.146,.079],[0,.278,.047],[0,.309,0],[0,.274,-.051],[0,.146,-.071],[0,.01,-.02]],.011,red,36,7,.191);
- for(let s of [1,-1]){
-    shell.branch([bow,V(.066*s,.211,.085),V(.118*s,.199,.082),V(.106*s,.161,.089),V(.064*s,.15,.093),bow],.011,red,24,7,.3);
-    shell.branch([bow,V(.051*s,.107,.091),V(.08*s,.065,.069),V(.107*s,.063,.064)],.011,red,14,6,.19)
- }
- shell.bead(bow,.024,0xce0a1b,.21);
- const gift=shell.mesh('桃桃的圣诞贝壳','porcelain',.416);gift.castShadow=false;
- return gift
-}
-
 // Mount holiday props after portraits and precomputed skin channels are ready.
 export function solstice({animals,scene,sea,renderer,cam,invalidate,reduced}){
  const u=sea.optics.uniforms;
@@ -192,11 +165,12 @@ export function solstice({animals,scene,sea,renderer,cam,invalidate,reduced}){
    tree=growTree(u);
    for(const piece of tree.children)piece.userData.bough=true;
    scene.add(tree);sea.immerse(tree);
-   hat=knitCap();gift=seashell();
+   hat=knitCap();gift=makeShell();
    shark.pivot.children.find(m=>m.isSkinnedMesh).skeleton.bones[0].add(hat);
-   octo.pivot.add(gift);
-   for(const [accessory,body] of [[hat,shark],[gift,octo]]){
-     accessory.userData.body=body;sea.immerse(accessory);
+   octo.pivot.add(gift.group);
+   for(const [accessory,body] of [[hat,shark],[gift.group,octo]]){
+     accessory.traverse(m=>{if(m.isMesh){m.userData.body=body;m.userData.holiday=true}});
+     sea.immerse(accessory);
      accessory.visible=false
    }
  }
@@ -207,13 +181,16 @@ export function solstice({animals,scene,sea,renderer,cam,invalidate,reduced}){
    const envelope=age<0?0:smooth(age,0,reduced?.45:.15)*(1.-smooth(age,reduced?.85:3.49,duration));
    light.set(reduced?0:t,age<0?-10:age,envelope,+!reduced);
    sky.update(t,active&&close<.982,compact,reduced);
-   hat.visible=gift.visible=tree.visible=active;
+   hat.visible=gift.group.visible=tree.visible=active;
+   gift.pose(octo.offering||0);
    if(!active)return;
    for(const obj of tree.children)if(obj.userData.filmFade)obj.userData.filmFade.value=v;
    const k=THREE.MathUtils.smoothstep(v,.06,.81);
-   hat.scale.setScalar(k);gift.scale.setScalar(k);
-   gift.position.copy(octo.model.giftPalm);gift.position.y+=.015;
-   gift.rotation.set(.08*sin(t*1.1),1.496+.117*sin(t*.62),-.105+.067*cos(t*.72));
+   hat.scale.setScalar(k);gift.group.scale.setScalar(k);
+   const shell=gift.group,open=octo.offering||0;
+   shell.position.copy(octo.model.giftPalm);
+   shell.position.x-=.141; shell.position.y+=.133+.011*open;shell.position.z+=.017;
+   shell.rotation.set(.033*sin(t*.71),1.438+.116*cos(t*.49),-.245-.097*open+.051*sin(t*.91),'YXZ');
    if(!reduced)hat.rotation.z=-.025+.038*sin(shark.beat*2.);
  }
  function ringBell(t){
@@ -244,6 +221,7 @@ export function solstice({animals,scene,sea,renderer,cam,invalidate,reduced}){
    hit:(x,y)=>decor?.hit(x,y),
    get knob(){return decor?.screen},
    get lastBell(){return rung},
-   get tree(){return tree}
+   get tree(){return tree},
+   get shell(){return gift}
  };
 }

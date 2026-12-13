@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node tools/server.mjs",
     "build": "node tools/build.mjs",
-    "test": "node tools/check.mjs && node tools/flow.mjs && node tools/archive-test.mjs && node tools/holiday-test.mjs",
+    "test": "node tools/check.mjs && node tools/flow.mjs && node tools/archive-test.mjs && node tools/holiday-test.mjs && node tools/presents-test.mjs",
     "probe": "node tools/probe.mjs 180",
     "site": "node tools/start.cjs showcase.html web",
     "test:site": "node tools/site-test.cjs",

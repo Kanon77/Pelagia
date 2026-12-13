@@ -10,7 +10,8 @@ const metadata=read('index.html').split('<!-- web-only -->')[1].split('<link rel
 function chrome(html){
  return html.replace('<link rel="icon" href="data:,">',metadata);
 }
-function showcase(html,{arrow,download}){
+function showcase(html,{arrow,download,play}){
+ const film=`<button data-movie="${media}presents.mp4" class="movie"><span class="window"><img src="assets/exhibit/presents.webp" alt="戴着圣诞帽的莓莓和捧着贝壳的桃桃"><span class="badge">${play}</span></span><span class="row"><b>雪港的两份礼物</b><small>网页实景　·　17.5 秒　·　30 fps</small></span></button>`;
  const start=html.indexOf('<div class="archive">'),end=html.indexOf('<footer>');
  assert(start>0&&end>start);
  html=html.slice(0,start)+`<div class="archive"><div>
@@ -24,6 +25,12 @@ function showcase(html,{arrow,download}){
 </div></div></section>
 `+html.slice(end);
  return chrome(html)
+   .replace('17 位毛绒伙伴，一片珊瑚海','17 位常住伙伴，一位圣诞访客')
+   .replace('点一张照片，跟着它游进海晶球。','点照片跟随伙伴。找莓莓收礼物，找桃桃看珍珠。')
+   .replace('</div>\n<div class="audio">',film+'\n</div>\n<div class="audio">')
+   .replace('repeat(7,minmax(0,1fr))','repeat(8,minmax(0,1fr))')
+   .replace('.animals{grid-template-columns:repeat(3,minmax(0,1fr))}','')
+   .replace(/@media\(max-width:504px\)\{\s*\.animals a:last-child[^\n]+\n\}/,'')
    .replaceAll('href="Pelagia.html','href="./')
    .replaceAll('Pelagia-Atlas.html','atlas.html')
    .replaceAll('Pelagia-Cycles.mp4',media+'macro.mp4')
@@ -34,7 +41,14 @@ function showcase(html,{arrow,download}){
    .replace('沙滩浅浪 A 由 Alex_hears_things 实地录制。交互版点右上角扬声器开启。','海浪由 Alex_hears_things 实地录制。进入海晶球后，点扬声器开启。')
    .replace('独立创作的毛绒海洋生态球','毛绒海洋生态球')
    .replace('<div class="links">','<div class="links"><a href="#share" id="shareLink">分享</a>')
-   .replace('</style>',`.sharebox{padding:26px 28px 24px;text-align:center;width:min(360px,90vw);color:#12434c;background:#f4f8f7;overflow:auto;max-height:90dvh}
+   .replace('</style>',`
+@media(min-width:620px) and (max-width:720px){.animals{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:721px){
+ .media{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,32px)}
+ .movie .window img{aspect-ratio:1.78}
+ .row{flex-direction:column;align-items:flex-start;gap:5px}
+}
+.sharebox{padding:26px 28px 24px;text-align:center;width:min(360px,90vw);color:#12434c;background:#f4f8f7;overflow:auto;max-height:90dvh}
 .sharebox h2{font-size:25px}.sharebox p{font-size:13px;color:#48686f;margin:6px 0 17px}
 .sharebox img{width:min(212px,60vw,45vh);margin:0 auto 14px}.sharebox a{display:block;overflow-wrap:anywhere;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .sharebox form{margin:21px 0 0;display:flex;justify-content:center;gap:9px}

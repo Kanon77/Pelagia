@@ -1,9 +1,10 @@
-// Only song IDs and labels are bundled. A user gesture starts the NetEase
-// stream. This channel never connects to the surf's AudioContext.
+// One local instrumental and three links to NetEase. Create one player
+// only after a gesture. Ambient surf always has its own AudioContext.
 export const recordShelf=[
- {id:'572440536',title:'Jingle Bells',artist:'Frank Sinatra',time:'2:06'},
+ {local:'assets/noel/snowbox.m4a',title:'Jingle Bells',artist:'雪港八音盒 · 轻柔纯音乐',time:'1:23'},
  {id:'36731197',title:'Last Christmas',artist:'Wham!',time:'4:29'},
- {id:'2652594677',title:'All I Want for Christmas Is You',artist:'Mariah Carey',time:'4:01'}
+ {id:'2652594677',title:'All I Want for Christmas Is You',artist:'Mariah Carey',time:'4:01'},
+ {id:'572440536',title:'Jingle Bells',artist:'Frank Sinatra',time:'2:06'}
 ];
 const host='https://music.163.com/';
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
@@ -58,6 +59,7 @@ export function snowRadio($,dismiss){
      <button type="button" id="playRecord" title="播放" aria-label="播放">${icons.play}</button>
      <button type="button" id="nextRecord" title="下一首" aria-label="下一首">${icons.after}</button>
      <button type="button" id="stopRecord" title="停止音乐并关闭连接" aria-label="停止音乐">${icons.stop}停止</button>
+     <button type="button" id="repeatRecord" aria-pressed="true" hidden>单曲循环</button>
      <a id="cloudPage" target="_blank" rel="noopener noreferrer">网易云播放${icons.up}</a>
    </div>
  </div>
@@ -81,9 +83,12 @@ export function snowRadio($,dismiss){
  const shelf=$('shelf'),receiver=$('receiver'),player=$('onAir'),notice=$('radioNote');
  const mixer=$('musicMixer'),volume=$('musicVolume'),mute=$('muteMusic');
  const seek=$('songSeek'),toggle=$('playRecord');
- const copy='选择歌曲后连接网易云音乐。海浪音量可单独调节。';
+ const repeat=$('repeatRecord');
+ const copy='第一首可离线听，其他歌曲由网易云音乐提供。';
  const ready='由网易云音乐提供，收起歌单后继续播放。';
  const unavailable='暂时无法播放，点播放重试或在网易云打开。';
+ const localMessage='雪港八音盒 · 离线播放，收起歌单后继续。';
+ const errorMessage=()=>selected?.local?'八音盒未能加载，轻点播放重试。':unavailable;
  const fixed='当前浏览器接管了音量，可单独将音乐静音。';
  const handheld=()=>matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
  let active=-1,selected=null,track=null,level=defaultLevel,previous=defaultLevel;
@@ -177,18 +182,18 @@ export function snowRadio($,dismiss){
  function stop(){
    disconnect();active=-1;selected=null;readonly=false;
    receiver.hidden=true;mixer.hidden=false;notice.textContent=copy;
-   btn.title='网易云音乐 (M)';btn.setAttribute('aria-label','网易云音乐');
+   btn.title='雪港唱片店 (M)';btn.setAttribute('aria-label','雪港唱片店');
    face(false);setLevel(level);progress(true)
  }
  function requestPlay(m){
    if(!m||m!==track)return;
-   notice.textContent='正在连接网易云音乐…';
+   notice.textContent=selected.local?'正在打开八音盒…':'正在连接网易云音乐…';
    clearTimeout(timeout);
-   timeout=setTimeout(()=>{if(m===track&&m.readyState<3)notice.textContent='加载较慢，可以在网易云打开。'},8400);
+   timeout=setTimeout(()=>{if(m===track&&m.readyState<3)notice.textContent=selected.local?errorMessage():'加载较慢，可以在网易云打开。'},8400);
    m.play().catch(err=>{
      if(m!==track||err.name==='AbortError')return;
      clearTimeout(timeout);face(false);
-     notice.textContent=err.name==='NotAllowedError'?'轻点播放按钮，继续收听。':unavailable;
+     notice.textContent=err.name==='NotAllowedError'?'轻点播放按钮，继续收听。':errorMessage();
    })
  }
  function stream(item){
@@ -198,14 +203,17 @@ export function snowRadio($,dismiss){
    const listen=(key,run)=>m.addEventListener(key,()=>{if(m===track)run()});
    for(const key of ['durationchange','loadedmetadata','timeupdate','seeked'])listen(key,()=>progress());
    listen('play',()=>face(true));
-   listen('playing',()=>{clearTimeout(timeout);notice.textContent=readonly?fixed:ready;face(true)});
+   listen('playing',()=>{clearTimeout(timeout);notice.textContent=readonly?fixed:item.local?localMessage:ready;face(true)});
    listen('pause',()=>{if(!m.error&&!m.ended){face(false);notice.textContent='音乐已暂停。'}});
-   listen('error',()=>{clearTimeout(timeout);face(false);notice.textContent=unavailable});
+   listen('error',()=>{clearTimeout(timeout);face(false);notice.textContent=errorMessage()});
    listen('ended',()=>{
-     if(active>=0)tune((active+1)%recordShelf.length);
+     if(active>=0&&!item.local)tune(active+1===recordShelf.length?recordShelf.findIndex(s=>!s.local):active+1);
      else{face(false);notice.textContent='歌曲播放结束。'}
    });
-   m.src=host+'song/media/outer/url?id='+item.id+'.mp3';
+   if(item.local){
+     m.loop=repeat.ariaPressed==='true';
+     m.src=window.pelagiaSnowbox||item.local;
+   }else m.src=host+'song/media/outer/url?id='+item.id+'.mp3';
    setLevel(level);progress(true);requestPlay(m);
  }
  function tune(idx,custom=null){
@@ -213,7 +221,10 @@ export function snowRadio($,dismiss){
    const title=custom?(list?'我的网易云歌单':'网易云单曲'):item.title+' · '+item.artist;
    disconnect();active=idx;selected=item;face(false);
    $('personal').open=false;
-   $('cloudPage').href=host+(list?'playlist':'song')+'?id='+item.id;
+   repeat.hidden=!item.local;
+   $('cloudPage').hidden=!!item.local;
+   if(item.local)$('cloudPage').removeAttribute('href');
+   else $('cloudPage').href=host+(list?'playlist':'song')+'?id='+item.id;
    receiver.hidden=false;$('songLine').hidden=toggle.hidden=mixer.hidden=list;
    btn.title='歌单 · '+title+' (M)';btn.setAttribute('aria-label',btn.title);
    if(list)mountList();else stream(item);
@@ -251,6 +262,11 @@ export function snowRadio($,dismiss){
    if(!entry){notice.textContent='请使用完整的网易云歌单或单曲链接，也可以填写歌单 ID。';$('cloudLink').focus();return}
    const idx=entry.kind==='song'?recordShelf.findIndex(s=>s.id===entry.id):-1;
    tune(idx,idx<0?entry:null);$('cloudLink').value='';
+ };
+ repeat.onclick=()=>{
+   if(!track||!selected?.local)return;
+   track.loop=!track.loop;repeat.ariaPressed=String(track.loop);
+   repeat.textContent=track.loop?'单曲循环':'播放一次';
  };
  toggle.onclick=()=>{
    if(!track)return;

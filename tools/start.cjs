@@ -33,8 +33,12 @@ const photo=key=>mode==='web'?root+'/'+key+'.webp':'data:image/webp;base64,'+fs.
    for(const [key,name,animal,index,frame] of cast)
      await f(key,path.join(renders,'nativeFinal-'+index+'-'+String(frame).padStart(3,'0')+'.png'),648);
  }
- const residents=cast.map(([key,name,animal])=>
-   '<a href="Pelagia.html#'+key+'" aria-label="跟随'+animal+name+'"><figure><span class="window"><img alt="" src="'+photo(key)+'"></span><figcaption><b>'+name+'</b><small>'+animal+'</small></figcaption></figure></a>').join('\n');
+ // Keep the Christmas friends together, including on the two-column phone layout.
+ const portraits=mode==='web'?[...cast.filter(([key])=>key!=='octo'),
+   cast.find(([key])=>key==='octo'),['berry','莓莓','圣诞小章鱼']]:cast;
+ const scene=key=>mode==='web'&&(key==='berry'||key==='octo')?'?theme=christmas':'';
+ const residents=portraits.map(([key,name,animal])=>
+   '<a href="Pelagia.html'+scene(key)+'#'+key+'" aria-label="跟随'+animal+name+'"><figure><span class="window"><img alt="" src="'+photo(key)+'"></span><figcaption><b>'+name+'</b><small>'+animal+'</small></figcaption></figure></a>').join('\n');
  const vars={...icons,residents,cover:photo('cover'),tour:photo('tour'),macro:photo('macro'),ref:mode==='project'?'references/':'',blend:mode==='project'?'blender/':''};
  let raw=fs.readFileSync('tools/start.html','utf8').replace(/{{(\w+)}}/g,(token,k)=>{
     if(!Object.hasOwn(vars,k))throw Error(token);

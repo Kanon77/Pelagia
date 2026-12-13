@@ -35,8 +35,32 @@ export function makeFur(pivot,kind){
     return ready;
   }
   let iter=pending?construct():null;
-  let mounted=false;
+  let mounted=false,idle=null;
+  function cancelSlice(){
+    if(idle!==null){cancelIdleCallback(idle);idle=null}
+  }
+  // Slow GPU frames leave too few animation callbacks to finish the pile
+  // during an approach. Use small idle slices for CPU work only. Rebinding
+  // and mounting always happen in the next render on the active subject.
+  function stitch(budget){
+    const end=performance.now()+budget;
+    do{
+      const state=iter.next();
+      if(state.done){entry=state.value;pending=false;iter=null;return}
+    }while(performance.now()<end);
+  }
+  function scheduleSlice(){
+    if(!pending||idle!==null||typeof requestIdleCallback!=='function')return;
+    idle=requestIdleCallback(deadline=>{
+      idle=null;
+      if(!pending||document.hidden)return;
+      const available=deadline.didTimeout?3.5:Math.min(5,deadline.timeRemaining()-1);
+      if(available>.4)stitch(available);
+      scheduleSlice();
+    },{timeout:42});
+  }
   function detach(){
+    cancelSlice();
     if(iter){iter.return();iter=null}
     pending=false;
     if(mounted){
@@ -46,14 +70,9 @@ export function makeFur(pivot,kind){
   }
   detach.update=budget=>{
     if(mounted)return false;
-    const end=performance.now()+budget;
-    if(pending){
-      do{
-        const state=iter.next();
-        if(state.done){entry=state.value;pending=false;iter=null;break}
-      }while(performance.now()<end);
-      if(pending)return false;
-    }
+    if(pending)stitch(budget);
+    if(pending){scheduleSlice();return false}
+    cancelSlice();
     remember(key,entry);
     for(const {i,coat} of entry){
       const skin=skins[i];
@@ -117,8 +136,8 @@ function* velvet(skin, kind) {
   const touched = new Uint16Array(12);
   const ids = new Uint16Array(4), amounts = new Float32Array(4);
   const bary = new Float32Array(3);
-  const octo = kind === 'octo';
-  const baseLength = ({shark:.0058, turtle:.0063, ray:.0051, clown:.0068, tang:.0066, octo:.0082})[kind] || .006;
+  const octo = kind === 'octo'||kind==='berry';
+  const baseLength = ({shark:.0058, turtle:.0063, ray:.0051, clown:.0068, tang:.0066, octo:.0082, berry:.0106})[kind] || .006;
   const width = mobile ? .00151 : .00131;
   let written = 0;
   // Each lock shares one skinning transform from the barycentric blend of the

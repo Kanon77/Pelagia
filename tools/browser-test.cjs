@@ -16,7 +16,9 @@ for(const [id,mode,file] of [['desktop','desktop','Pelagia.html'],['mobile','mob
  test('validate.cjs',path.join(dir,id),file,mode);
 }
 test('holiday-browser.cjs',path.join(dir,'christmas'));
+test('presents-browser.cjs',path.join(dir,'friends'));
 test('devtest.cjs',path.join(dir,'dev'));
 test('layout.cjs',path.join(dir,'layout'),'Pelagia.html',dims);
 test('transitions.cjs',path.join(dir,'transitions'));
+test('transitions.cjs',path.join(dir,'holiday-transitions'),'Pelagia-Christmas.html','octo,berry,octo,berry');
 console.log('Browser reports in',dir);

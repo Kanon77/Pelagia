@@ -82,17 +82,30 @@ fs.mkdirSync(out,{recursive:true});
      return b.left>=0&&b.right<=innerWidth+1&&b.top>=0&&b.bottom<=innerHeight+1&&p.scrollWidth<=p.clientWidth+1;
    }),'music panel fits');
    await shot('songs');
-   await click('#shelf button:nth-child(3)');
    const live=()=>page.waitForFunction(()=>document.querySelector('#nowPlaying')?.currentTime>0);
    const sound=()=>page.evaluate(()=>{
      const m=document.getElementById('nowPlaying');
-     return {src:m.src,level:m.volume,muted:m.muted,paused:m.paused,time:m.currentTime,surf:inspectSea.mix.volume};
+     return {src:m.src.slice(0,220),level:m.volume,muted:m.muted,paused:m.paused,time:m.currentTime,surf:inspectSea.mix.volume};
    });
    const drag=async(id,k)=>{
      const b=await page.locator(id).boundingBox(),x=b.x+8+(b.width-16)*k,y=b.y+b.height*.5;
      if(touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
    };
-   await live();
+   await click('#shelf button:first-child');await live();
+   test(requests.length===0&&await page.locator('#nowPlaying').evaluate(m=>m.loop&&m.src.startsWith('data:audio/mp4;base64,')&&Math.abs(m.duration-83.077)<.1),'offline instrumental loop');
+   test(await page.locator('#cloudPage').isHidden()&&await page.locator('#repeatRecord').isVisible(),'local playback controls');
+   await shot('snowbox');
+   await drag('#musicVolume',.43);
+   test(Math.abs((await sound()).level-.43)<.035&&(await sound()).surf===surf,'instrumental volume separate from waves');
+   await click('#shelf button:first-child');test((await sound()).paused,'pause local on the shelf');
+   await drag('#songSeek',.54);
+   test((await sound()).time>38,'seek within local recording');
+   await click('#playRecord');await live();
+   await click('#repeatRecord');test(await page.locator('#nowPlaying').evaluate(m=>!m.loop),'disable repeat');
+   await click('#repeatRecord');test(await page.locator('#nowPlaying').evaluate(m=>m.loop),'enable repeat');
+   await click('#resetMusicVolume');
+   await click('#shelf button:nth-child(3)');await live();
+   test(await page.locator('audio').count()===1&&await page.locator('#cloudPage').isVisible()&&await page.locator('#repeatRecord').isHidden(),'switches source without double playback');
    test((await sound()).level===.25,'independent 25% default');
    test(await page.evaluate(()=>{
      const panel=document.getElementById('radio'),b=panel.getBoundingClientRect();

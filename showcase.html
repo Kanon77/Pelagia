@@ -9,11 +9,11 @@
 <meta name="theme-color" content="#174764">
 <meta property="og:type" content="website">
 <meta property="og:title" content="浮游屿 · Pelagia">
-<meta property="og:description" content="17 位毛绒伙伴，一片珊瑚海。点一只动物，跟着它游进海晶球。">
-<meta property="og:image" content="https://kanon77.github.io/Pelagia/assets/screening/preview.jpg">
+<meta property="og:description" content="17 位常住伙伴和一位圣诞访客，共享一片珊瑚海。点一只动物，跟着它游进海晶球。">
+<meta property="og:image" content="https://kanon77.github.io/Pelagia/assets/screening/starlight.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
-<meta property="og:image:alt" content="一颗海晶球浮在海面上，鲸鲨与海龟游过珊瑚礁。">
+<meta property="og:image:alt" content="雪橇飞过月亮，海晶球里的金色海星点亮珊瑚树，戴红帽的鲸鲨与海龟游过灯串。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <style>
@@ -40,7 +40,7 @@ section{scroll-margin-top:23px;margin:clamp(43px,5.2vw,91px) auto}
 .heading{justify-content:space-between;margin-bottom:23px;gap:16px}
 .heading h2{font-size:clamp(28px,2.28vw,44px);line-height:1.2;letter-spacing:.057em}.heading p{font-size:14px;color:#4e7176;margin:10px 0 0}
 .heading a,.back{font-size:14px;color:#176966;display:inline-flex;gap:9px;align-items:center}.heading a:hover,.back:hover{text-decoration:underline;text-underline-offset:5px}
-.animals{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(9px,1.12vw,24px)}.animals figure{margin:0}.window{width:100%;overflow:hidden;border-radius:clamp(10px,1.1vw,20px);display:block;position:relative;background:#bfd2cd;isolation:isolate}
+.animals{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(9px,1.12vw,24px)}.animals figure{margin:0}.window{width:100%;overflow:hidden;border-radius:clamp(10px,1.1vw,20px);display:block;position:relative;background:#bfd2cd;isolation:isolate}
 .animals img{object-fit:cover;aspect-ratio:1.425}.window img{transition:transform .52s cubic-bezier(.18,.64,.29,1)}
 .animals a:hover img,.movie:hover img{transform:scale(1.055)}
 figcaption{margin:13px 0 0 2px;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px}
@@ -85,18 +85,23 @@ dialog video{display:block;width:100%;aspect-ratio:16/9;border-radius:inherit;ba
  .heading p{max-width:18em}.media{grid-template-columns:1fr;gap:22px}.movie .window img{aspect-ratio:1.86}
  .row{margin-top:10px}.audio{font-size:12px;align-items:flex-start}.badge{width:53px;height:53px}footer{font-size:12px}
 }
-@media(min-width:505px) and (max-width:720px){.animals{grid-template-columns:repeat(3,minmax(0,1fr))}.cover{height:83%}.hero{bottom:40px}.top{height:calc(91vw + 200px)}}
+@media(min-width:505px) and (max-width:720px){.cover{height:83%}.hero{bottom:40px}.top{height:calc(91vw + 200px)}}
 @media(max-width:375px){.links{gap:12px}.actions{gap:16px}.watch{font-size:12px}.hero p{font-size:13px}.enter{font-size:13px}.heading a{gap:3px}.hero{bottom:24px}.cover{height:83%}.top{height:calc(107vw + 183px)}}
 @media(max-width:720px){
  .top{background:linear-gradient(#5c8eaf 2%,#103958 72%)}
  .top:before{background:linear-gradient(180deg,#072d456f,transparent 18%,transparent 58%,#103958dc 82%,#103958)}
  .cover{height:min(87%,119vw);top:14px;mask-image:linear-gradient(transparent,black 6%,black 85%,transparent)}
 }
-@media(max-width:504px){
- .animals a:last-child{grid-column:1/-1}.animals a:last-child img{aspect-ratio:2.21;object-position:center 42%}
-}
+
 @media(max-height:530px){dialog{width:min(82vw,141vh)}#dismiss{bottom:auto;top:0;right:-48px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+@media(min-width:620px) and (max-width:720px){.animals{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:721px){
+ .media{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,32px)}
+ .movie .window img{aspect-ratio:1.78}
+ .row{flex-direction:column;align-items:flex-start;gap:5px}
+}
 .sharebox{padding:26px 28px 24px;text-align:center;width:min(360px,90vw);color:#12434c;background:#f4f8f7;overflow:auto;max-height:90dvh}
 .sharebox h2{font-size:25px}.sharebox p{font-size:13px;color:#48686f;margin:6px 0 17px}
 .sharebox img{width:min(212px,60vw,45vh);margin:0 auto 14px}.sharebox a{display:block;overflow-wrap:anywhere;font-size:14px;text-decoration:underline;text-underline-offset:3px}
@@ -112,25 +117,27 @@ dialog video{display:block;width:100%;aspect-ratio:16/9;border-radius:inherit;ba
 <img class="cover" src="assets/exhibit/cover.webp" alt="海晶球与海面细波，玻璃球内有鲸鲨、海龟和一片珊瑚礁">
 <nav class="width" aria-label="页内导航"><span class="logo"><svg viewBox="0 0 46 46" aria-hidden="true" style="stroke-width:2.2"><circle cx="23" cy="23" r="20.7"/><path d="M3 19q8-7 19 0t21 0M3 25q8-7 19 0t21 0M6 32q7-6 16 0t18-.5"/><circle cx="29" cy="11.9" r="3.3" stroke="none" fill="currentColor"/></svg>PELAGIA</span>
 <div class="links"><a href="#share" id="shareLink">分享</a><a href="#residents">海洋伙伴</a><a href="#films">短片</a><a href="#files">制作档案</a></div></nav>
-<div class="hero width"><h1>浮游屿</h1><p>17 位毛绒伙伴，一片珊瑚海</p>
+<div class="hero width"><h1>浮游屿</h1><p>17 位常住伙伴，一位圣诞访客</p>
 <div class="actions"><a class="enter" href="./">进入海晶球 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><button class="watch" data-movie="assets/screening/tour.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M9 6.8a.8.8 0 0 1 1.18-.7l8 5.2a.8.8 0 0 1 0 1.4l-8 5.2a.8.8 0 0 1-1.18-.7Z"/></svg>看 38 秒巡游</button></div></div>
 </header>
 <main class="width">
 <section id="residents">
-<div class="heading"><div><h2>海洋伙伴</h2><p>点一张照片，跟着它游进海晶球。</p></div><a href="atlas.html">翻看设定集 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+<div class="heading"><div><h2>海洋伙伴</h2><p>点照片跟随伙伴。找莓莓收礼物，找桃桃看珍珠。</p></div><a href="atlas.html">翻看设定集 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
 <div class="animals"><a href="./#shark" aria-label="跟随鲸鲨洄星"><figure><span class="window"><img alt="" src="assets/exhibit/shark.webp"></span><figcaption><b>洄星</b><small>鲸鲨</small></figcaption></figure></a>
 <a href="./#turtle" aria-label="跟随绿海龟青团"><figure><span class="window"><img alt="" src="assets/exhibit/turtle.webp"></span><figcaption><b>青团</b><small>绿海龟</small></figcaption></figure></a>
 <a href="./#ray" aria-label="跟随蝠鲼风筝"><figure><span class="window"><img alt="" src="assets/exhibit/ray.webp"></span><figcaption><b>风筝</b><small>蝠鲼</small></figcaption></figure></a>
 <a href="./#clown" aria-label="跟随小丑鱼蜜柑"><figure><span class="window"><img alt="" src="assets/exhibit/clown.webp"></span><figcaption><b>蜜柑</b><small>小丑鱼</small></figcaption></figure></a>
 <a href="./#tang" aria-label="跟随黄高鳍刺尾鱼柠黄"><figure><span class="window"><img alt="" src="assets/exhibit/tang.webp"></span><figcaption><b>柠黄</b><small>黄高鳍刺尾鱼</small></figcaption></figure></a>
-<a href="./#octo" aria-label="跟随章鱼桃桃"><figure><span class="window"><img alt="" src="assets/exhibit/octo.webp"></span><figcaption><b>桃桃</b><small>章鱼</small></figcaption></figure></a>
-<a href="./#jelly" aria-label="跟随水母云朵"><figure><span class="window"><img alt="" src="assets/exhibit/jelly.webp"></span><figcaption><b>云朵</b><small>水母</small></figcaption></figure></a></div>
+<a href="./#jelly" aria-label="跟随水母云朵"><figure><span class="window"><img alt="" src="assets/exhibit/jelly.webp"></span><figcaption><b>云朵</b><small>水母</small></figcaption></figure></a>
+<a href="./?theme=christmas#octo" aria-label="跟随章鱼桃桃"><figure><span class="window"><img alt="" src="assets/exhibit/octo.webp"></span><figcaption><b>桃桃</b><small>章鱼</small></figcaption></figure></a>
+<a href="./?theme=christmas#berry" aria-label="跟随圣诞小章鱼莓莓"><figure><span class="window"><img alt="" src="assets/exhibit/berry.webp"></span><figcaption><b>莓莓</b><small>圣诞小章鱼</small></figcaption></figure></a></div>
 </section>
 <section id="films">
 <div class="heading"><h2>短片</h2></div>
 <div class="media">
 <button data-movie="assets/screening/tour.mp4" class="movie"><span class="window"><img src="assets/exhibit/tour.webp" alt="金色黄昏里的海晶球"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M9 6.8a.8.8 0 0 1 1.18-.7l8 5.2a.8.8 0 0 1 0 1.4l-8 5.2a.8.8 0 0 1-1.18-.7Z"/></svg></span></span><span class="row"><b>四时巡游</b><small>网页实景　·　38 秒　·　30 fps</small></span></button>
 <button data-movie="assets/screening/macro.mp4" class="movie"><span class="window"><img src="assets/exhibit/macro.webp" alt="蓝背白肚皮的鲸鲨在水下游动，短绒随光线明暗起伏"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M9 6.8a.8.8 0 0 1 1.18-.7l8 5.2a.8.8 0 0 1 0 1.4l-8 5.2a.8.8 0 0 1-1.18-.7Z"/></svg></span></span><span class="row"><b>绒毛与潮汐</b><small>Blender　·　12 秒　·　24 fps</small></span></button>
+<button data-movie="assets/screening/presents.mp4" class="movie"><span class="window"><img src="assets/exhibit/presents.webp" alt="戴着圣诞帽的莓莓和捧着贝壳的桃桃"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M9 6.8a.8.8 0 0 1 1.18-.7l8 5.2a.8.8 0 0 1 0 1.4l-8 5.2a.8.8 0 0 1-1.18-.7Z"/></svg></span></span><span class="row"><b>雪港的两份礼物</b><small>网页实景　·　17.5 秒　·　30 fps</small></span></button>
 </div>
 <div class="audio">
 <div class="listen" role="group" aria-label="试听四季海浪，春夏秋冬各 8 秒">

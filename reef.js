@@ -80,7 +80,7 @@ export function createReef() {
   // Merge like surfaces into single indexed meshes. A bend record represents
   // one entire ring or leaf section, keeping all vertices in the section rigid.
   function batch(name,params={},moving=false,shadows=true,limit=R) {
-    const p=[],co=[],uv=[],idx=[],waves=[]
+    const p=[],co=[],uv=[],idx=[],waves=[],nearby=[]
     function point(x,y,z,c,u=x*.6+z*.27,v=y*.84-z*.67) {
       const r2=x*x+y*y+z*z
       if(r2>limit*limit) { const s=limit/sqrt(r2); x*=s;y*=s;z*=s }
@@ -153,6 +153,48 @@ export function createReef() {
             }
           }
         }
+        // Fold the flexible blades brushed by a wrist out of the way.
+        // Preserve the roots, cross sections and the length of each link.
+        const contact=new THREE.Vector3()
+        let bent=false
+        function brush(animals,weight) {
+          if(!nearby.length||(!weight&&!bent))return
+          const points=pos.array
+          for(const blade of nearby)blade.pressure=0
+          if(weight)for(const a of animals){
+            if(a.kind==='octo')contact.copy(a.model.giftPalm)
+            else if(a.kind==='berry')contact.copy(a.model.parcels[1].position)
+            else continue
+            contact.multiplyScalar(a.size).applyQuaternion(a.pivot.quaternion).add(a.pos)
+            for(const blade of nearby){
+              const k=blade.start,dx=points[k]-contact.x,dz=points[k+2]-contact.z
+              const above=max(0,contact.y-rest[blade.end+1]-.12)
+              const d=dx*dx+dz*dz+above*above
+              const strength=1.-THREE.MathUtils.smoothstep(d,.11,.4624)
+              blade.pressure=max(blade.pressure,weight*strength)
+            }
+          }
+          for(const {start,end,pressure} of nearby){
+            const outward=Math.sign(rest[start])*.709
+            let dx=0,dy=0,dz=0
+            for(let j=start+9;j<=end;j+=9){
+              const prev=j-9,t=(j-start)/(end-start)
+              if(pressure>.001){
+                const x=points[j]-points[prev]+dx,y=rest[j+1]-rest[prev+1],z=points[j+2]-points[prev+2]+dz
+                const length=sqrt(x*x+y*y+z*z)
+                const k=pressure*(.76+.218*t)
+                const ex=x*(1-k)+k*length*outward,ey=y*(1-k)+k*length*(.175-.124*t)
+                const ez=z*(1-k)-k*length*.678
+                const r=length/max(.00001,sqrt(ex*ex+ey*ey+ez*ez))
+                dx+=r*ex-x;dy+=r*ey-y;dz+=r*ez-z
+              }
+              for(let k=j-3;k<=j+3;k+=3){
+                points[k]+=dx;points[k+1]=rest[k+1]+dy;points[k+2]+=dz
+              }
+            }
+          }
+          bent=!!weight
+        }
         let then=-1,lastFlow=-1
         return function sway(t,animals=[],world) {
           const dt=then<0?.04:max(0,min(.14,t-then))
@@ -190,12 +232,13 @@ export function createReef() {
               pos.array[j+2]=rest[j+2]+dz
             }
           }
+          brush(animals,world?.noel||0)
           pos.needsUpdate=true
           return sqrt(strongest)
         }
       }
     }
-    return {p,idx,point,connect,bend,finish}
+    return {p,idx,point,connect,bend,finish,nearby}
   }
   const sand=batch('潮纹细沙',{map:sandgrain,bumpMap:sandgrain,bumpScale:.0047},false,false)
   const strata=batch('含贝屑砂岩层',{map:limestone,bumpMap:limestone,bumpScale:.009},false,false)
@@ -546,6 +589,10 @@ export function createReef() {
     for(let i=0;i<count;i++) {
       const a=i*2.4+phase, bend=i===0?.12:rnd(.17,thick?.43:.77)
       const h1=h*rnd(.64,1.11)*(1-bend*.41), w=(thick?.049:.049)*h*rnd(.69,1.35)
+      if(z>1.16&&z<3.27&&abs(x)<2.22&&abs(x)>.61){
+        const start=leaves.p.length+3
+        leaves.nearby.push({start,end:start+9*steps,pressure:0})
+      }
       const hi=C(tint).lerp(C(thick?0xa9d274:0xcded8b),rnd(.031,.48))
       const base=C(0x144e48), p=rnd(0,5),l=cos(a),k=sin(a)
       for(let j=0;j<=steps;j++) {

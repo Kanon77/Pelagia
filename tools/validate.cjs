@@ -33,7 +33,7 @@ const check=(label,pass=true)=>{assert.ok(pass,label);log.checks.push(label)};
    const waitNear=()=>p.waitForFunction(()=>inspectSea.camera.closeView>.989);
    const waitWide=()=>p.waitForFunction(()=>inspectSea.camera.closeView<.002);
    const choose=async(type,option)=>{await click('#'+type);await click('#choices button:nth-child('+option+')')};
-   p.on('console',m=>{if(m.type()==='error')log.errors.push(m.text().slice(0,320));if(m.type()==='warning')log.warnings.push(m.text().slice(0,320))});
+   p.on('console',m=>{if(m.text().startsWith('Using procedural patterns'))console.log('Model fallback',m.text().slice(0,210));if(m.type()==='error')log.errors.push(m.text().slice(0,320));if(m.type()==='warning')log.warnings.push(m.text().slice(0,320))});
    p.on('pageerror',e=>log.errors.push(e.message.slice(0,300)));
    p.on('request',r=>{if(/^https?:/.test(r.url()))log.requests.push(r.url())});
    await p.goto(cleanUrl+'?inspect');
@@ -49,7 +49,9 @@ const check=(label,pass=true)=>{assert.ok(pass,label);log.checks.push(label)};
    log.start=initial;
    check('scene alive',!initial.gpu&&!initial.loading);
    check('geometry source',initial.prebuilt===!target.includes('Pure'));
-   check('seven portraits',(await p.locator('#icons button').count())===7);
+   const cast=['ray','octo','jelly','shark','clown','tang','turtle'];
+   if(await p.evaluate(()=>inspectSea.festive))cast.push('berry');
+   check('resident portraits',(await p.locator('#icons button').count())===cast.length);
    await click('#pause');await wait(100);
    const freeze=await state();await wait(225);
    const held=await state();check('paused clock',held.time===freeze.time&&held.paused);
@@ -87,13 +89,13 @@ const check=(label,pass=true)=>{assert.ok(pass,label);log.checks.push(label)};
    await click('#next');if(mobile){log.afterNext=await state();log.events=await p.evaluate(()=>tapLog)}check('following next',(await state()).chosen==='turtle');
    await click('#prev');check('following previous',(await state()).chosen==='shark');
    const seen=new Set();
-   for(const id of ['ray','octo','jelly','shark','clown','tang','turtle']){
+   for(const id of cast){
      await click('[data-kind='+id+']');
      const s=await state();
      check('portrait '+id,s.chosen===id);
      seen.add(await p.locator('#who').innerText());
    }
-   check('seven distinct biographies',seen.size===7);
+   check('distinct biographies',seen.size===cast.length);
    await click('[data-kind=clown]');const old=await state();await click('[data-kind=clown]');
    check('cycles school individuals',(await state()).id!==old.id);
    await click('#close');await waitWide();
