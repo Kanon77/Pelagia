@@ -8,12 +8,12 @@ const [dest='devtest',mode='desktop']=process.argv.slice(2);
    const [response]=await Promise.race([once(local.stdout,'data'),once(local,'exit').then(()=>{throw Error('Dev server exited early')})]);
    const url=response.toString().trim();
    if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(url))throw Error('Unexpected test URL');
-   for(const [resource,mime] of [['/assets/noel/snowbox.m4a','audio/mp4'],['/assets/shore-a.flac','audio/flac'],['/assets/models.gz','application/octet-stream']]){
+   for(const [resource,mime] of [['/assets/noel/snowbox.m4a','audio/mp4'],['/assets/surf.m4a','audio/mp4'],['/assets/shore-a.flac','audio/flac'],['/assets/models.gz','application/octet-stream']]){
      const r=await fetch(url+resource);
      if(!r.ok||r.headers.get('content-type')!==mime)throw Error(resource);
      console.log(resource,mime,(await r.arrayBuffer()).byteLength);
    }
-   const cases=[['/assets/noel/snowbox.m4a','bytes=48-447',206,400],
+   const cases=[['/assets/surf.m4a','bytes=1024-1423',206,400],['/assets/noel/snowbox.m4a','bytes=48-447',206,400],
                 ['/assets/shore-a.flac','bytes=48-447',206,400],
                 ['/assets/models.gz','bytes=-100',206,100],
                 ['/assets/shore-a.flac','bytes=99999999-',416,0]];

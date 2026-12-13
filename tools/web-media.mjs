@@ -14,11 +14,12 @@ const save=(src,dest,...args)=>{
  if(proc.status!==0)throw Error(src);
  console.log(target,fs.statSync(target).size,'bytes');
 };
-const credit='Shore A / Alex_hears_things / Freesound 352356 / CC0';
+const surf='Perfect Ocean / composingatnight / Freesound 693745 / CC0';
+const legacy='Shore A / Alex_hears_things / Freesound 352356 / CC0';
 save('Pelagia.mp4','preview.jpg','-ss','1.15','-frames:v','1','-vf','scale=1280:720:flags=lanczos','-q:v','2','-update','1');
-save('Pelagia-Seasons.wav','seasons.m4a','-c:a','aac','-b:a','112k','-ar','48000','-movflags','+faststart','-metadata','comment='+credit);
+save('Pelagia-Seasons.wav','seasons.m4a','-c:a','aac','-b:a','112k','-ar','48000','-movflags','+faststart','-metadata','comment='+surf);
 for(const [file,id,fps,ceiling] of [['Pelagia.mp4','tour',30,2900],['Pelagia-Cycles.mp4','macro',24,3600]]){
  save(file,id+'.mp4','-map','0:v:0','-map','0:a:0','-vf','fps='+fps+',scale=1600:900:flags=lanczos',
   '-c:v','libx264','-preset','slow','-threads','7','-crf','21','-pix_fmt','yuv420p','-g',String(fps*2),
-  '-maxrate',ceiling+'k','-bufsize',ceiling*2+'k','-c:a','copy','-movflags','+faststart','-metadata','comment='+credit);
+  '-maxrate',ceiling+'k','-bufsize',ceiling*2+'k','-c:a','copy','-movflags','+faststart','-metadata','comment='+(id==='tour'?surf:legacy));
 }

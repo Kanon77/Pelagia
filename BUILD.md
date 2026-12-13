@@ -14,7 +14,7 @@ node tools/server.mjs
 - 追加 `?inspect` 开启只读观察所需的开发数据，同时提供镜头控制函数。控制台可查看 `inspectSea.mix`、`inspectSea.camera`、`inspectSea.perf`。
 - `?tour` 进入 38 秒巡游，`?clean` 隐藏操作界面，`#octo` 直接跟随桃桃。其余动物的链接见 README。
 - `?inspect&film` 交给导出和截图工具按固定时步推进。正常浏览无需打开这些参数。
-- 单独执行 `node tools/build.mjs --pure --silent` 可生成连录音都不带的纯代码文件，这会更新 Pelagia-Pure.html。再运行默认构建即可恢复 A。
+- 单独执行 `node tools/build.mjs --pure --silent` 可生成连录音都不带的纯代码文件，这会更新 Pelagia-Pure.html。再运行默认构建即可恢复海浪。
 
 ## 在线展示与更新
 
@@ -68,7 +68,7 @@ node tools/site-test.cjs reports/live live
 | sleigh.js、tools/noel | 雪港远景、两队雪橇的三维建模、动作图集和绘制 |
 | berry.js、presents.js | 圣诞小章鱼的蒙皮和挂饰、桃桃的贝壳、两次点选之间的动作过渡 |
 | radio.js、tools/noel/snowbox.py | 本地八音盒、网易云单曲播放、独立音量和歌单链接解析 |
-| director.js、acoustics.js | 巡游时间线、镜头缓动、随景季节和声音 A |
+| director.js、acoustics.js | 巡游时间线、镜头缓动、随景季节和远岸潮声 |
 | cache.js、assets/models.gz | 预制基础网格和遮光数据。不可用时可回退至生成器 |
 | blender/habitat.py、rigs.py、grooming.py | 建场、骨架动作、形态键、逐根短绒和贴附抽查 |
 | blender/globe.py、tidelight.py、lenses.py、camera_fit.py、clearance.py | 玻璃球、光学材质、摆动叶片、焦点、投影范围和前景遮挡 |
@@ -111,7 +111,7 @@ node tools/archive-test.mjs
 node tools/build.mjs
 ```
 
-照明表用 Blender 的 BVH 向每个顶点附近发射半球射线，记录遮挡和第一次反弹的颜色。阳光方向、天气和水纹继续在网页中随时间变化。修改 A 的原始剪辑时参阅 [素材来源](assets/SOURCES.md)。
+照明表用 Blender 的 BVH 向每个顶点附近发射半球射线，记录遮挡和第一次反弹的颜色。阳光方向、天气和水纹继续在网页中随时间变化。重新制作海浪时参阅 [素材来源](assets/SOURCES.md)。
 
 ## 建立 Blender 工程
 
@@ -136,9 +136,11 @@ node tools/atlas.cjs blender/renders blender/renders/env
 node tools/book-test.cjs blender/renders/book Pelagia-Atlas.html Pelagia-Atlas.pdf
 ```
 
-## 输出四季试听
+## 制作海浪和四季试听
 
-执行 `node tools/mix.mjs --seasons Pelagia-Seasons.wav` 会按实际交互版的默认音量从同一个浪头渲染春、夏、秋、冬，分别淡入淡出。每段 8 秒，WAV 文件采用 48 kHz 单声道、16 位 PCM。交互版持续播放时是在同一音频节点上平滑过渡。
+`assets/surf.m4a` 已随项目提供。要重新制作，可按[素材来源](assets/SOURCES.md)取得原始试听 MP3，执行 `node tools/swell.mjs perfect-ocean-hq.mp3 ffmpeg`，再用 `node tools/build.mjs` 刷新离线网页。在线版直接从 `assets` 播放。用 `node tools/surf-browser.cjs` 检查自动播放、触摸解锁和静音记忆，用 `node tools/sea-test.mjs` 检查长循环的响度与接缝。
+
+执行 `node tools/mix.mjs --seasons Pelagia-Seasons.wav` 会按实际交互版的默认音量从同一个浪头渲染春、夏、秋、冬，分别淡入淡出。每段 8 秒，WAV 文件采用 48 kHz 单声道、16 位 PCM。交互版持续播放时平滑改变音量、速度和高频衰减。
 
 ## 输出短片
 

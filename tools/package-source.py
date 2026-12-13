@@ -15,7 +15,7 @@ for pattern in [
     'showcase.html', 'atlas.html', 'assets/plates/*.webp', 'assets/scan.png', 'assets/mark.svg',
     'assets/screening/*.jpg', 'assets/screening/*.mp4', 'assets/screening/*.m4a',
     'index.html', '*.js', 'ui.css', 'vendor/three.module.js', 'vendor/LICENSE.txt',
-    'assets/lagoon.jpg', 'assets/models.gz', 'assets/shore-a.flac',
+    'assets/lagoon.jpg', 'assets/models.gz', 'assets/shore-a.flac', 'assets/surf.m4a',
     'assets/SOURCES.md', 'assets/exhibit/*.webp', 'blender/*.py', 'references/catalog.json',
     'assets/noel/*.webp', 'assets/noel/*.m4a', 'tools/noel/*.py', 'tools/noel/*.js', 'tools/noel/*.cjs', 'tools/noel/*.json',
     'tools/*.mjs', 'tools/*.cjs', 'tools/*.json', 'tools/*.html', 'tools/*.py'

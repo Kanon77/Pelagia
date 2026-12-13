@@ -21,7 +21,7 @@ const samples=meta.lens.map(([a,b,c,yaw,pitch,distance,night=0,spring,autumn,win
 const b=await chromium.launch({channel:'msedge',headless:true});
 try{
  const p=await b.newPage({offline:true});
- const src=fs.readFileSync('acoustics.js').toString('base64'),audio=fs.readFileSync('assets/shore-a.flac').toString('base64');
+ const src=fs.readFileSync('acoustics.js').toString('base64'),audio=fs.readFileSync('assets/surf.m4a').toString('base64');
  const result=await p.evaluate(async({audio,src,samples,fps,level,demo})=>{
    window.pelagiaSurf=audio;
    const mod=await import('data:text/javascript;base64,'+src);
@@ -54,5 +54,5 @@ try{
  wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);
  wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
  Buffer.from(result.audio,'base64').copy(wav,44);fs.writeFileSync(out,wav);
- console.log('Shore A, 48 kHz / seconds',n/sr,'peak dBFS',20*Math.log10(peak),'RMS dBFS',20*Math.log10(rms));
+ console.log('Perfect Ocean, 48 kHz / seconds',n/sr,'peak dBFS',20*Math.log10(peak),'RMS dBFS',20*Math.log10(rms));
 }finally{await b.close()}

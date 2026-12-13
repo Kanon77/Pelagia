@@ -14,7 +14,7 @@ function build(pure){
   }
   imports['pelagia/'+file+'.js']='data:text/javascript;charset=utf-8;base64,'+Buffer.from(src).toString('base64');
  }
- const audio=process.argv.includes('--silent')?';window.NO_SOUND=true':';window.pelagiaSurf="'+fs.readFileSync('assets/shore-a.flac').toString('base64')+'"';
+ const audio=process.argv.includes('--silent')?';window.NO_SOUND=true':';window.pelagiaSurf="'+fs.readFileSync('assets/surf.m4a').toString('base64')+'"';
  const models=pure?'':';window.pelagiaData="'+fs.readFileSync('assets/models.gz').toString('base64')+'"';
  const pack=Object.fromEntries(['harbour','portrait','deer','sleigh'].map(art=>[art,'data:image/webp;base64,'+fs.readFileSync('assets/noel/'+art+'.webp').toString('base64')]));
  const snowbox=';window.pelagiaSnowbox="data:audio/mp4;base64,'+fs.readFileSync('assets/noel/snowbox.m4a').toString('base64')+'"';

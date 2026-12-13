@@ -38,7 +38,6 @@ function showcase(html,{arrow,download,play}){
    .replace('src="Pelagia-Seasons.wav"','src="'+media+'seasons.m4a"')
    .replace('请确认四季试听文件 Pelagia-Seasons.wav 与总入口放在同一目录。','暂时无法播放四季试听，请稍后重试。')
    .replace('60 fps','30 fps')
-   .replace('沙滩浅浪 A 由 Alex_hears_things 实地录制。交互版点右上角扬声器开启。','海浪由 Alex_hears_things 实地录制。进入海晶球后，点扬声器开启。')
    .replace('独立创作的毛绒海洋生态球','毛绒海洋生态球')
    .replace('<div class="links">','<div class="links"><a href="#share" id="shareLink">分享</a>')
    .replace('</style>',`

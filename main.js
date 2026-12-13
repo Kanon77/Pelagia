@@ -62,7 +62,7 @@ const fail=()=>{
  const screen=$('load');
  screen.classList.add('webgl-error');
  screen.innerHTML='<b>海晶球需要 WebGL 2</b><span>请在浏览器中开启图形加速后重新打开。</span>';
- if(hosted)screen.insertAdjacentHTML('beforeend','<a href="showcase.html#films">观看两段巡游短片 →</a>');
+ if(hosted)screen.insertAdjacentHTML('beforeend','<a href="showcase.html#films">观看海晶球短片 →</a>');
 };
 if(hosted){
  const title=document.querySelector('.brand h1').parentElement;
@@ -221,6 +221,7 @@ function focus(a,span){
  $('habitat').textContent=habitat;$('food').textContent=food;actionLabel();
  const from=deltaAngle(yaw+a.heading);
  az=a.kind==='jelly'?from:(Math.abs(from)<PI/2?.478:PI-.478);
+ if(a.kind==='shark'){az=Math.abs(from)<PI/2?.658:PI-.658;el=.116}
  if(a.kind==='ray'){az=Math.abs(from)<PI/2?1.102:PI-1.102;el=.734}
  if(a.kind==='turtle'){el=.507;az=Math.abs(from)<PI/2?.639:PI-.639}
  if(a===peach){az=festive?.048:.2;el=festive?.304:.38}
@@ -322,14 +323,26 @@ $('restore').addEventListener('focusin',showControls);
 
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
 document.addEventListener('fullscreenchange',()=>setBtn('full',document.fullscreenElement?'collapse':'expand',document.fullscreenElement?'退出全屏':'全屏'));
-let audio,ambience,on=false,mixerTimer=0;
-if(!window.AudioContext||window.NO_SOUND)$('sound').hidden=true;
-function updateVolume(value){
+const soundButton=$('sound'),surfKey='pelagia.surf.v1';
+const hasSurf=!!window.AudioContext&&!window.NO_SOUND&&!offlineCapture;
+let audio,ambience,on=false,starting=false,attempt=0,mixerTimer=0;
+let enabled=hasSurf,volume=defaultVolume;
+try{
+ const saved=JSON.parse(localStorage.getItem(surfKey));
+ if(saved?.enabled===false)enabled=false;
+ if(saved?.volume>0&&saved.volume<=1&&Number.isFinite(saved.volume))volume=saved.volume;
+}catch{ /* Storage may be unavailable in a private tab or a local file. */ }
+function rememberSurf(){
+ try{localStorage.setItem(surfKey,JSON.stringify({enabled:enabled&&volume>0,volume}))}catch{}
+}
+function updateVolume(value,remember=true){
  const level=clamp(Math.round(value*100),0,100);
+ volume=level/100;
  $('volume').value=String(level);$('amount').value=level+'%';
  $('volume').style.setProperty('--value',level+'%');
  $('volume').setAttribute('aria-valuetext',level+'%');
- ambience?.adjust(level*.01);
+ ambience?.adjust(volume);
+ if(remember)rememberSurf();
 }
 function mixer(){
  if(!on||isClean())return;
@@ -339,22 +352,69 @@ function mixer(){
    if(!$('mixer').matches(':focus-within,:hover'))hideMixer();
  },4650);
 }
-updateVolume(defaultVolume);
-$('sound').onclick=async()=>{
+function showSound(error=false){
+ const pressed=on||starting;
+ const title=error?'海浪声暂时不可用，轻点重试':pressed?'轻点静音，长按或按上下方向键调整海浪音量':enabled?'轻触画面播放海浪声':'开启海浪声';
+ setBtn('sound',pressed?'volume':'mute',title);
+ soundButton.ariaPressed=String(pressed);
+}
+function stopSurf(){
+ attempt++;on=starting=false;
+ ambience?.switch(false);
+ showSound();
+}
+async function startSurf(gesture=false,open=false){
+ if(!enabled||on||starting||document.hidden)return;
+ const ticket=++attempt;
  try{
-   if(!audio){audio=new AudioContext();ambience=soundscape(audio)}
-   await audio.resume();await ambience.ready;on=!on;
-   if(on&&+$('volume').value===0)updateVolume(defaultVolume);
-   ambience.mute(document.hidden);ambience.switch(on);ambience.move(closeView,world);
-   setBtn('sound',on?'volume':'mute',on?'轻点静音，长按或按上下方向键调整音量':'开启环境音');$('sound').ariaPressed=String(on);
-   if(on)mixer();else dismiss();
- }catch{ambience=null;if(audio)audio.close();audio=null;$('sound').title='当前设备无法开启环境音'}
+   audio??=new AudioContext();
+   // An unactivated page may not resume audio. Wait for a real gesture
+   // instead of downloading the recording or blocking the scene on resume.
+   if(!gesture&&!ambience&&audio.state!=='running'){showSound();return}
+   ambience??=soundscape(audio);
+   starting=true;showSound();
+   ambience.adjust(volume);
+   await ambience.play();
+   if(ticket!==attempt)return;
+   starting=false;on=true;
+   ambience.move(closeView,world);ambience.switch(true);
+   showSound();
+   if(open)mixer();
+ }catch(error){
+   if(ticket!==attempt)return;
+   stopSurf();
+   if(error.name==='NotAllowedError')return;
+   enabled=false;
+   ambience?.dispose();
+   audio?.close().catch(()=>{});
+   audio=ambience=null;
+   showSound(true);
+ }
+}
+function unlockSurf(event){
+ if(!enabled||on||starting||!event.isTrusted||soundButton.contains(event.target))return;
+ // Touch and pen input activate media at release, not at the start of a swipe.
+ if(event.type==='pointerdown'&&event.pointerType!=='mouse')return;
+ if(event.type==='keydown'&&(event.repeat||event.metaKey||event.ctrlKey||event.altKey||event.key==='Escape'))return;
+ startSurf(true);
+}
+soundButton.hidden=!hasSurf;
+updateVolume(volume,false);
+soundButton.onclick=()=>{
+ if(on||starting){
+   enabled=false;stopSurf();dismiss();
+ }else{
+   enabled=true;
+   if(volume===0)updateVolume(defaultVolume,false);
+   startSurf(true,true);
+ }
+ rememberSurf();
 };
 $('sound').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')mixer()});
 $('sound').addEventListener('keydown',e=>{
  if(!on||!['ArrowUp','ArrowDown'].includes(e.key))return;
  e.preventDefault();mixer();
- updateVolume(ambience.level+(e.key==='ArrowUp'?.05:-.05));
+ updateVolume(volume+(e.key==='ArrowUp'?.05:-.05));
 });
 $('sound').addEventListener('contextmenu',e=>{if(on)e.preventDefault()});
 $('volume').oninput=e=>updateVolume(+e.target.value/100);
@@ -579,7 +639,7 @@ function invalidate(){
  if(!task){last=undefined;prompt()}
 }
 document.addEventListener('visibilitychange',()=>{
- ambience?.mute(document.hidden);
+ if(document.hidden)stopSurf();else startSurf();
  if(document.hidden){if(task)cancelAnimationFrame(task);task=0;last=undefined}
  else invalidate();
 });
@@ -765,7 +825,7 @@ function frame(now,interval=0,draw=true){
  if(!isStill())prompt();
 }
 if(inspecting)window.inspectSea={perf,festival,get festive(){return festive},prebuilt,cam,scene,animals,renderer,world,mode,focus:(a,span)=>{focus(a,span);invalidate()},reef,sea,respond,
-  get time(){return t},get mix(){return {season:climate(mode),on,volume:ambience?.level,duration:ambience?.duration,targets:ambience?.targets}},get waitingForFur(){return !!clearFur?.waiting()},get paused(){return paused},get draws(){return draws},get selected(){return chosen},
+  get time(){return t},get mix(){return {season:climate(mode),on,enabled,volume,position:ambience?.position||0,duration:ambience?.duration||0,targets:ambience?.targets}},get waitingForFur(){return !!clearFur?.waiting()},get paused(){return paused},get draws(){return draws},get selected(){return chosen},
   get camera(){return {yaw,pitch,el,az,scale,distance,offset,yoff,closeView}},get lowDetail(){return lowDetail},
   manual(){return offlineCapture},
   lightStar(){if(festive)festival.lightStar()},
@@ -796,3 +856,9 @@ else{
  if(location.hash)linkedResident();
 }
 if(offlineCapture)frame(0,.0001);else prompt();
+if(hasSurf){
+ for(const type of ['pointerdown','pointerup','touchend','click','keydown']){
+   document.addEventListener(type,unlockSurf,{capture:true,passive:true});
+ }
+ showSound();startSurf();
+}

@@ -11,6 +11,7 @@ function test(name,...args){
  if(r.status!==0)throw Error(name+' failed '+String(r.status));
 }
 test('build.mjs');
+test('surf-browser.cjs');
 test('sea-test.mjs',path.join(dir,'seams.json'));
 for(const [id,mode,file] of [['desktop','desktop','Pelagia.html'],['mobile','mobile','Pelagia.html'],['pure','desktop','Pelagia-Pure.html'],['pure-mobile','mobile','Pelagia-Pure.html']]){
  test('validate.cjs',path.join(dir,id),file,mode);

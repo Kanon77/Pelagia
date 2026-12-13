@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>浮游屿 · Pelagia</title>
-<meta name="audio-credit" content="Gentle small waves lapping on shore.wav · Alex_hears_things · Freesound 352356 · CC0 1.0">
+<meta name="audio-credit" content="Perfect Ocean · composingatnight · Freesound 693745 · CC0 1.0">
 <!-- web-only -->
 <meta name="description" content="潜入一颗玻璃海晶球，跟随鲸鲨、海龟和章鱼游过珊瑚海。转动视角，切换昼夜与天气，听四季的海浪。">
 <meta name="theme-color" content="#174764">
@@ -19,13 +19,6 @@
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="modulepreload" href="vendor/three.module.js">
 <link rel="modulepreload" href="main.js">
-<script>
-if(!new URLSearchParams(location.search).has('pure') && typeof DecompressionStream!=='undefined'){
- const link=document.createElement('link');
- link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';link.href='assets/models.gz';
- document.head.append(link);
-}
-</script>
 <!-- end-web -->
 <link rel="stylesheet" href="ui.css">
 </head>
@@ -36,11 +29,11 @@ if(!new URLSearchParams(location.search).has('pure') && typeof DecompressionStre
 <nav>
 <div class="tray climate"><button id="time" aria-label="切换时间" aria-expanded="false"></button><i></i><button id="weather" aria-label="切换天气" aria-expanded="false"></button><i></i><button id="season" aria-label="切换季节" aria-expanded="false"></button></div>
 <button class="round" id="hide" title="隐藏界面 (H)"></button>
-<button class="round" id="sound" title="开启环境音" aria-expanded="false" aria-controls="mixer" aria-pressed="false"></button>
+<button class="round" id="sound" title="开启海浪声" aria-expanded="false" aria-controls="mixer" aria-pressed="false"></button>
 <button class="round" id="full" title="全屏"></button>
 <div class="tray" id="choices" hidden></div>
 <div class="tray" id="mixer" hidden>
-<div class="volumeTitle"><label for="volume">沙滩浅浪 · 音量</label><output id="amount" for="volume">25%</output></div>
+<div class="volumeTitle"><label for="volume">远岸潮声 · 音量</label><output id="amount" for="volume">25%</output></div>
 <input id="volume" aria-label="环境音量" type="range" min="0" max="100" value="25" step="1">
 <div class="volumeTitle"><span id="soundMood"></span><button id="resetVolume">恢复默认</button></div>
 </div>

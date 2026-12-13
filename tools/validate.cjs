@@ -118,13 +118,14 @@ const check=(label,pass=true)=>{assert.ok(pass,label);log.checks.push(label)};
      }
    }
    await choose('time',2);await choose('weather',3);
-   await click('#sound');
-   await p.waitForFunction(()=>inspectSea.mix.on);
-   await wait(340);
-   check('enable audio',(await state()).audio==='true');
    const mix=()=>p.evaluate(()=>inspectSea.mix);
+   await p.waitForFunction(()=>inspectSea.mix.on&&inspectSea.mix.position>.1);
+   check('sea on by default',(await state()).audio==='true');
    const sound=await mix();
-   check('A / field recording decoded',Math.abs(sound.duration-31.45)<.0001);
+   check('seven minute surf loop',Math.abs(sound.duration-420)<.05);
+   await click('#sound');check('silence the sea',!(await mix()).on);
+   await click('#sound');await p.waitForFunction(()=>inspectSea.mix.on);
+   await wait(340);
    check('quarter volume',sound.volume===.25&&sound.season==='spring');
    await shot('volume');
    await p.locator('#volume').fill('12');

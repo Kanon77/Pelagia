@@ -4,8 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');
 const [renders='blender/renders',frames='blender/renders/env',dest='Pelagia-Atlas.html']=process.argv.slice(2);
 const guide=[
  ['shark','洄星','鲸鲨','Whale shark','1b3b59 265d75 4d92a0 e4debd f4efdf',
-  '深蓝色从背脊向两侧渐渐变浅，顺着胸鳍延伸到鳍尖。宽吻下是一道微微上扬的嘴线。',
-  '用乳白色短绒拼出圆腹。眼圈、嘴线和五道鳃缝周围的绒毛剪得更短，留出清晰的针脚。',
+  '深蓝色从背脊向两侧渐渐变浅，顺着胸鳍延伸到鳍尖。宽吻下的白绒向内卷起，露出粉色内衬和两排圆尖的小布牙。',
+  '用乳白色短绒拼出圆腹。上排 17 颗、下排 15 颗小牙沿着嘴角弯过去，牙面上的白绒只留了脸颊的四分之一长。',
   '头部稳稳朝前，越靠近尾尖，摆幅越大。转向时，两侧胸鳍会一高一低。'],
  ['turtle','青团','绿海龟','Green sea turtle','355732 648041 91ab5b c0cc87 ead9ac',
   '圆拱形的背甲压低了前缘，头从壳的前侧探出来。前鳍肢宽而长，后鳍肢短，方便调整方向。',

@@ -13,5 +13,5 @@ const source=path.join(dir,'Cruise');
 if(fs.existsSync(out)||fs.existsSync(source+'.mp4'))throw Error('Please use an empty frame directory and a new output filename.');
 node('film.cjs',source,ffmpeg,'60','38','1920','1080','Pelagia.html','tools/voyage.json','18');
 node('mix.mjs',source+'.json',source+'.wav');
-run(ffmpeg,['-nostdin','-loglevel','error','-n','-i',source+'.mp4','-i',source+'.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-af','pan=stereo|c0=c0|c1=c0','-c:a','aac','-b:a','192k','-movflags','+faststart','-metadata','title=Pelagia · 浮游屿','-metadata','artist=Pelagia','-metadata','comment=Shore A / Alex_hears_things / Freesound 352356 / CC0',out]);
+run(ffmpeg,['-nostdin','-loglevel','error','-n','-i',source+'.mp4','-i',source+'.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-af','pan=stereo|c0=c0|c1=c0','-c:a','aac','-b:a','192k','-movflags','+faststart','-metadata','title=Pelagia · 浮游屿','-metadata','artist=Pelagia','-metadata','comment=Perfect Ocean / composingatnight / Freesound 693745 / CC0',out]);
 node('qc.mjs',out,ffmpeg,source+'.json',source+'.qc.json');

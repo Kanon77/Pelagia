@@ -219,7 +219,7 @@ function* velvet(skin, kind) {
     if (n.lengthSq() < 1e-6) n.copy(face);
     n.normalize();
     origin.copy(a).multiplyScalar(bary[0]).addScaledVector(b, bary[1]).addScaledVector(c, bary[2]);
-    if (kind==='shark' && Math.hypot((origin.x-.396)*.89,origin.y-.016)<.0205 && Math.abs(origin.z)>.135) continue;
+    if (kind==='shark' && Math.hypot((origin.x-.377)*.82,origin.y-.0035)<.0187 && Math.abs(origin.z)>.135) continue;
     skinAt(k);
 
     // Slightly combed nap with a low-frequency change in direction along the
@@ -231,9 +231,11 @@ function* velvet(skin, kind) {
     lean.y += (rand() - .5) * .68;
     lean.z += (rand() - .5) * .68;
     lean.addScaledVector(n, -lean.dot(n));
-    const length = baseLength * (.48 + .70 * rand() + .42 * rand() ** 10) * (1 + flow * .084);
+    // The small ivory felt pieces use a shorter nap than the snout.
+    const pile = finish?.getX(triangles[k]) || 1;
+    const length = baseLength * pile * (.48 + .70 * rand() + .42 * rand() ** 10) * (1 + flow * .084);
     axis.set(rand() - .5, rand() - .5, rand() - .5);
-    across.crossVectors(n, axis).normalize().multiplyScalar(width * (.67 + .68 * rand()));
+    across.crossVectors(n, axis).normalize().multiplyScalar(width * Math.sqrt(pile) * (.67 + .68 * rand()));
     tip.copy(origin).addScaledVector(n, length).addScaledVector(lean, length);
     root.copy(origin).addScaledVector(n, -.00046);
     n.addScaledVector(lean, .17).normalize();

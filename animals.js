@@ -71,15 +71,26 @@ class Body{
   }
   patch(n,m,point,ring=false,flip=false){
     if(this.ready)return;
-    const start=this.pos.length/3, stride=ring?m:m+1;
-    for(let i=0;i<=n;i++)for(let j=0;j<stride;j++){
-      const [x,y,z,paint,uv,skin,alpha=1,f=this.trim]=point(i/n,j/m);
-      const c=rgb(paint),[a,b,t]=skin||this.weight(x,y,z);
-      this.pos.push(x,y,z);this.col.push(c.r,c.g,c.b,alpha);
-      this.finishMask.push(f);this.uv.push(...(uv||[0,0]));this.idx.push(a,b,0,0);this.wts.push(1-t,t,0,0);
-      if(i===n||j===m)continue;
-      const p=start+i*stride+j,q=start+i*stride+(j+1)%stride,r=p+stride,s=q+stride;
-      if(flip)this.tri.push(p,q,r,q,s,r);else this.tri.push(p,r,q,q,r,s);
+    // A patch may return a previous index at a shared edge or a pole.
+    // Keep two rows of indices so caps need no loose vertices or zero-area fans.
+    const stride=ring?m:m+1;
+    let prev=new Uint32Array(stride),row=new Uint32Array(stride);
+    for(let i=0;i<=n;i++){
+      for(let j=0;j<stride;j++){
+        const data=point(i/n,j/m,i,j);
+        if(typeof data==='number'){row[j]=data;continue}
+        row[j]=this.pos.length/3;
+        const [x,y,z,paint,uv,skin,alpha=1,f=this.trim]=data;
+        const c=rgb(paint),[a,b,t]=skin||this.weight(x,y,z);
+        this.pos.push(x,y,z);this.col.push(c.r,c.g,c.b,alpha);
+        this.finishMask.push(f);this.uv.push(...(uv||[0,0]));this.idx.push(a,b,0,0);this.wts.push(1-t,t,0,0);
+      }
+      if(i)for(let j=0;j<m;j++){
+        const next=(j+1)%stride,p=prev[j],q=prev[next],r=row[j],s=row[next];
+        if(p!==q&&p!==r&&q!==r)this.tri.push(p,flip?q:r,flip?r:q);
+        if(q!==s&&q!==r&&s!==r)this.tri.push(q,flip?s:r,flip?r:s);
+      }
+      const swap=prev;prev=row;row=swap;
     }
   }
   oval(center,radii,c,skin,n=10,m=14){
@@ -173,14 +184,115 @@ function eyes(b,x,y,z,r,iris,heading=.15,angle=.04,squash=1,rim=0x49362c,mount=n
   b.trim=old;
 }
 
+// The crown and the chin share the last body ring. Sweep from cheek to
+// cheek instead of closing the snout to a point, leaving room for the gusset.
+function sharkFace(b,at,uv){
+  if(b.ready)return;
+  const [x0,y0,h,w]=at,around=96,across=80;
+  const corner=-PI/8;
+  const arc=(a,upper)=>corner+(upper?.132:-.35)*pow(max(0,cos(a)),.94)
+    -.056*sin(2*a)**2;
+  const shell=(a,t,upper,hem=0)=>{
+    const s=sin(a),c=max(0,cos(a)),f=sin(t),r=cos(t);
+    const under=ss(.052,-.295,f);
+    const spread=1+.062*s*s+(upper?-.103*under:.058*under);
+    const edge=c*hem;
+    const x=x0+c*(r*.184*spread-edge);
+    const y=y0+h*f;
+    const z=s*(w*pow(max(0,1-f*f),.491)*(1+.048*c*c)-edge);
+    return [x,y,z];
+  };
+  const hem=(a,upper)=>shell(a,arc(a,upper),upper,.0043);
+  // Index the shared neck and the two poles back into the body so the
+  // normals, fibre directions and the baked lighting stay continuous.
+  const end=b.pos.length/3-around,neck=i=>end+(i+around)%around;
+  for(const upper of [true,false]){
+    const bands=upper?30:18,sign=upper?1:-1;
+    b.patch(across,bands,(u,v,i,j)=>{
+      if(j===bands)return neck(upper?48:0);
+      if(i===0)return neck(78-sign*j);
+      if(i===across)return neck(18+sign*j);
+      const a=(u-.5)*PI,t=lerp(arc(a,upper),sign*PI/2,v);
+      const p=shell(a,t,upper,.0043*(1-ss(0,.066,v)));
+      // Ease the ivory bib upwards over the muzzle, with an unbroken
+      // blue/white seam above the opening, including at its two corners.
+      const f=sin(t),remap=f-.241*cos(a)*(1-f*f);
+      const shade=1-.157*cos(a)*(1-ss(0,.068,v));
+      return [...p,tint(0xffffff,shade),uv(p[0],remap)];
+    },false,upper);
+  }
+  // An inset lining between the two padded hems. The upper fold shades the
+  // roof pink; the lower one catches the light. Keep long pile out of it.
+  b.trim=1;
+  b.patch(across,16,(u,v,i,j)=>{
+    if(i===0||i===across){
+      if(j)return b.pos.length/3-1;
+      // The lining carries its own colour and normal, but shares the exact
+      // corner position with the neck, including the pinched seam.
+      const at=3*neck(i?18:78);
+      return [...b.pos.slice(at,at+3),0xc67470];
+    }
+    const a=(u-.5)*PI,c=max(0,cos(a)),s=sin(a),p=hem(a,true),q=hem(a,false);
+    const depth=.032*pow(c,.83)*pow(max(0,sin(PI*v)),.72);
+    const shade=(.78+.22*sqrt(c))*(.97+.03*cos(47*a+3*v));
+    const lining=mix(0xe88383,0xffbcb1,ss(.01,.82,v));
+    return [lerp(p[0],q[0],v)-depth*c,lerp(p[1],q[1],v),
+      lerp(p[2],q[2],v)-depth*s,tint(lining,shade)];
+  });
+  b.trim=.24; // quarter-length, closely sheared ivory pile
+  // Cut small stuffed scallops at equal distances along each lip. Spacing
+  // by arc length keeps them as wide at the cheeks as they are in front.
+  for(const upper of [true,false]){
+    const count=upper?17:15,limit=upper?1.31:1.26,dir=upper?-1:1;
+    const angles=[],lengths=[];
+    let prev,len=0;
+    for(let i=0;i<=160;i++){
+      const a=limit*(i/80-1),p=V(...hem(a,upper));
+      if(prev)len+=p.distanceTo(prev);
+      angles.push(a);lengths.push(len);prev=p;
+    }
+    const angleAt=d=>{
+      let i=1;
+      while(i<160&&lengths[i]<d)i++;
+      return lerp(angles[i-1],angles[i],(d-lengths[i-1])/(lengths[i]-lengths[i-1]));
+    };
+    for(let j=0;j<count;j++){
+      const centre=angleAt((j+.5)*len/count);
+      const length=(upper?.0236:.0164)*(.28+.72*cos(centre))*(1+.058*sin(4.2*j));
+      b.patch(10,12,(r,v,i,k)=>{
+        const pole=i===0||i===10;
+        if(pole&&k)return b.pos.length/3-1;
+        const u=sin(PI*.5*max(0,(r*10-1)/9));
+        const t=TAU*v,cut=pole?0:sqrt(max(0,1-pow(u,1.42)));
+        const d=(j+.5+.501*cos(t)*cut+.065*sin(2.4*j)*u)*len/count;
+        const a=angleAt(d),p=hem(a,upper),c=cos(a);
+        const out=-.0039+.0046*ss(0,.56,u)+.0036*sin(t)*cut+.0014*u*u;
+        const felt=tint(0xfff9ee,.808+.192*ss(.08,.62,u)+.034*sin(3.7*j));
+        return [p[0]+out*c,p[1]+dir*(length*u-(i?.0035:.0044)),p[2]+out*sin(a),felt];
+      },true,!upper);
+    }
+  }
+  b.trim=0;
+  // Project the embroidery onto the new cheek, following its curvature.
+  return (x,y,side,raise)=>{
+    const t=Math.asin((y-y0)/h);
+    let lo=0,hi=PI/2;
+    for(let i=0;i<13;i++){
+      const a=(lo+hi)*.5;
+      if(shell(a,t,true)[0]>x)lo=a;else hi=a;
+    }
+    const a=side*(lo+hi)*.5,p=shell(a,t,true);
+    return [x+raise*cos(a),y,p[2]+raise*sin(a)];
+  };
+}
+
 // Whale shark. Stations run from the caudal peduncle to a broad, padded snout.
 // Each flipper and the five gill folds share the body's yarn and its bone chain.
 function whaleShark(phase){
   const rows=[
    [-.382,.018,.012,.012],[-.354,.012,.036,.038],[-.306,.005,.044,.047],[-.256,.003,.053,.054],
    [-.179,.002,.071,.073],[-.071,.003,.101,.105],[.039,.002,.132,.134],[.144,.001,.149,.159],
-   [.239,.001,.153,.172],[.316,.002,.143,.177],[.382,.001,.118,.165],[.433,.002,.088,.146],
-   [.471,.004,.059,.11],[.493,.005,.032,.068],[.5,.004,0,0]
+   [.239,.001,.153,.172],[.316,.002,.143,.177],[.382,.001,.118,.165] // last point controls the tangent
   ];
   const chain=[0],group=new THREE.Group(),fins=[],base=.19,end=-.379;
   const b=new Body((x)=>along(chain,(base-x)/(base-end)),'shark');
@@ -196,7 +308,7 @@ function whaleShark(phase){
     // Roll the fabric under, then catch the join with small running stitches.
     const stitches=ss(.016,.004,abs(d-.042))*ss(-.18,.5,cos(341*x+4*t));
     c=wash(c,1.-.245*ss(.034,.001,abs(d))+.085*ss(.034,.001,abs(d+.046)));
-    c=dye(c,[227,220,187],stitches*.84);
+    c=dye(c,[227,220,187],stitches*.84*ss(.488,.427,x));
     const dart=x+.006+.046*t*t+.003*sin(13*t);
     c=wash(c,1-.203*ss(.0065,.0006,abs(dart))+.092*ss(.0044,.001,abs(dart+.006)));
     if(abs(dart-.008)<.0013&&sin(t*62)>.19)c=dye(c,[181,208,190],.84);
@@ -212,10 +324,12 @@ function whaleShark(phase){
     const wrinkle=(.0024*sin(201*x+3.1*f+1.7*sin(x*57))+.0016*sin(x*135+2.9*f))*ss(-.12,-.28,x)*ss(-.369,-.318,x);
     return [x,y+(h-pinch+wrinkle)*f,s*(w-pinch+wrinkle)*smooth];
   };
-  b.patch(99,80,(u,v)=>{
-    const angle=TAU*v-PI*.5,t=sin(angle),p=makePoint(u,t,cos(angle)<0?-1:1);
+  const neck=rows.length-2;
+  b.patch(66,96,(u,v)=>{
+    const angle=TAU*v-PI*.5,t=sin(angle),p=makePoint(u*neck/(rows.length-1),t,cos(angle)<0?-1:1);
     return [...p,0xffffff,uv(p[0],t)];
   },true);
+  const cheek=sharkFace(b,rows[neck],uv);
   const outer=0x275674,mid=0x42798b,tip=0x528899;
   const dyeFin=(u,t,x,y,z)=>{
     const edge=max(abs(t-.5)*2,u);
@@ -248,32 +362,16 @@ function whaleShark(phase){
     }
     b.trim=0;
     // A small fabric eye follows the broad cheek, with a pale stitched catchlight.
-    const face=(dx,dy,raise)=>{
-      const x=.396+dx,y=.016+dy;
-      let lo=.65,hi=.94;
-      for(let i=0;i<12;i++){
-        const u=.5*(hi+lo);if(spline(rows,u)[0]>x)hi=u;else lo=u;
-      }
-      const u=(lo+hi)*.5,[_,cy,h]=spline(rows,u);
-      const p=makePoint(u,(y-cy)/h,s);
-      p[0]+=raise*.302;p[2]+=s*raise;
-      return p;
-    };
+    const face=(dx,dy,raise)=>cheek(.377+dx,.0035+dy,s,raise);
     b.trim=1;
     b.patch(24,60,(u,v)=>{
       const a=TAU*v,m=.87+.14*sin(a*77);
-      const c=u<.68?0x19191f:u<.83?tint(0xa27546,m):u<.937?0x201f21:0x365765;
-      return [...face(.0196*u*cos(a),.01776*u*sin(a),.00283+.00325*(1-u*u)+.00024*sin(58*a)*u),c];
+      const c=u<.68?0x19191f:u<.83?tint(0x985039,m):u<.937?0x201f21:0x365765;
+      return [...face(.0196*u*cos(a),.0156*u*sin(a),.00283+.00325*(1-u*u)+.00024*sin(58*a)*u),c];
     },true,s<0);
     for(const [x,y,r] of [[.0052,.0056,.0047],[-.005,-.0031,.00175]]){
       b.patch(5,14,(u,v)=>[...face(x+r*u*cos(v*TAU),y+r*u*sin(v*TAU),.00634+.0007*(1-u)),0xfff5df],true,s<0);
     }
-    b.strand(u=>{
-      const st=lerp(10.61,13.9999,(1-(1-u)**1.56))/(rows.length-1);
-      const p=makePoint(st,-.08-.311*sin(PI*.79*u),s);p[0]+=.0025*(.58+.42*u);p[2]+=.00141*s*(1.-u);return p;
-    },u=>.00377*ss(-.06,.12,u),u=>mix(0x253d43,0x452f31,u),null,40,8);
-    b.strand(u=>makePoint((11.08+.31*u)/14,.229+.048*sin(u*PI),s),
-      u=>.0029*max(0.,sin(PI*u))**.41,0x234253,null,10,5);
   }
   b.trim=0;
   const mesh=b.finish({map});

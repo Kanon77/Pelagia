@@ -73,7 +73,8 @@ fs.mkdirSync(out,{recursive:true});
      await page.waitForFunction(()=>!inspectSea.festival.lighting);
      test(await page.evaluate(()=>inspectSea.time)===time,'lighting leaves the simulation paused');
    }
-   await click('#sound');await page.waitForFunction(()=>inspectSea.mix.on);
+   await page.waitForFunction(()=>inspectSea.mix.on&&inspectSea.mix.position>0);
+   test(await page.locator('#nowPlaying').count()===0,'sea starts without starting a song');
    const surf=await page.evaluate(()=>inspectSea.mix.volume);
    if(touch)await click('#music');else await page.keyboard.press('m');
    test(await page.locator('#radio').isVisible()&&requests.length===0,'no requests before choice');

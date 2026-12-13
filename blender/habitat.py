@@ -260,6 +260,11 @@ def velvet(o,rec,pts,tri,dye,uv,count,coll,mobile=False):
     # under fibres from the surface beneath it. Neighbourhoods are quantized
     # in garment space, including the curl around the tongue and flippers.
     if 'finish' in rec:
+        # Fractional trim is a short pile on the felt teeth. Full trim
+        # marks embroidery and lining, excluded from the groom above.
+        pile=mask[indices[valid]]
+        short=pile>0
+        lng[short,0]*=pile[short]
         trim=pts[arr(rec['finish']).ravel()>.5]
         if len(trim):
             def grid(p):
